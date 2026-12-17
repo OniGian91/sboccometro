@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sboccometro – Il misuratore di bestemmie e parolacce</title>
+<style>
+  :root{
+    --bg:#140d24; --card:#211538; --card2:#2a1b49; --ink:#f6efff; --muted:#a898c8;
+    --bes:#ffcf33;   /* bestemmie */
+    --par:#35d0ff;   /* parolacce */
+    --hot:#ff4d6d; --ok:#3ddc97; --line:#ffffff14;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; min-height:100vh; font-family:system-ui,Segoe UI,Roboto,sans-serif;
+    color:var(--ink); background:radial-gradient(circle at 50% -10%,#3b2370 0,var(--bg) 60%) fixed;
+    padding:20px 14px 48px;
+  }
+  .page{max-width:1180px; margin:0 auto}
+
+  /* ---------- Intestazione ---------- */
+  header.top{text-align:center; margin-bottom:18px; position:relative; padding:0 52px}
+  .burger{
+    position:absolute; right:0; top:4px; width:44px; height:44px; padding:0; border-radius:14px;
+    display:flex; flex-direction:column; justify-content:center; align-items:center; gap:5px;
+    background:var(--card); border:1px solid var(--line);
+  }
+  .burger span{display:block; width:20px; height:2px; background:var(--ink); border-radius:2px; transition:transform .2s}
+
+  /* ---------- Menu laterale (da destra) ---------- */
+  .overlay{
+    position:fixed; inset:0; background:#000a; z-index:40; opacity:0; visibility:hidden;
+    transition:opacity .3s, visibility .3s; backdrop-filter:blur(2px);
+  }
+  .overlay.open{opacity:1; visibility:visible}
+  .drawer{
+    position:fixed; top:0; right:0; bottom:0; width:min(440px,100%); z-index:50;
+    background:var(--card); box-shadow:-12px 0 40px #000a; padding:18px 18px 24px;
+    display:flex; flex-direction:column; gap:14px;
+    transform:translateX(100%); visibility:hidden;
+    transition:transform .32s cubic-bezier(.3,.8,.3,1), visibility .32s;
+  }
+  .drawer.open{transform:none; visibility:visible}
+  body.menu-open{overflow:hidden}
+  .drawer-head{display:flex; align-items:center; justify-content:space-between}
+  .drawer-head h2{margin:0; font-size:1.25rem}
+  .close{width:40px; height:40px; padding:0; border-radius:12px}
+  .dtabs{display:flex; gap:6px; background:#0003; padding:5px; border-radius:14px}
+  .dtabs button{flex:1; padding:9px 10px; font-size:.9rem; background:transparent}
+  .dtabs button.active{background:var(--ink); color:var(--bg)}
+  .pane{flex:1; min-height:0; overflow:auto}
+  .pane[hidden]{display:none}
+  .drawer #log{max-height:none}
+  h1{margin:6px 0 0; font-size:clamp(1.7rem,5vw,3rem); letter-spacing:.5px}
+  h1 .b{color:var(--bes)} h1 .p{color:var(--par)}
+  .sub{color:var(--muted); margin:6px 0 0}
+
+  /* ---------- Layout responsive ---------- */
+  .layout{display:flex; flex-direction:column; gap:16px}
+  .col{display:contents}                       /* mobile: ordine controllato da .order-* */
+  .order-1{order:1}.order-2{order:2}.order-3{order:3}.order-4{order:4}.order-5{order:5}
+  @media (min-width:900px){
+    body{padding:32px 28px 56px}
+    .layout{flex-direction:row; align-items:flex-start; gap:22px}
+    .col{display:flex; flex-direction:column; gap:22px; min-width:0}
+    .col.left{flex:1.15} .col.right{flex:1}
+    .card{padding:28px}
+  }
+  @media (min-width:1280px){ .page{max-width:1240px} }
+
+  .card{background:var(--card); border-radius:22px; padding:20px; box-shadow:0 12px 40px #0008}
+  h2{margin:0 0 12px; font-size:1.05rem}
+
+  /* ---------- Contatori ---------- */
+  .counters{display:grid; grid-template-columns:1fr 1fr; gap:12px; text-align:center}
+  .cnt{background:#0003; border-radius:18px; padding:14px 6px 12px; border:1px solid var(--line)}
+  .cnt.b{--c:var(--bes)} .cnt.p{--c:var(--par)}
+  .cnt .ico{font-size:2rem; height:2.4rem; filter:drop-shadow(0 0 10px var(--c))}
+  .cnt .num{
+    font-size:clamp(3.4rem,17vw,6rem); font-weight:900; line-height:1; color:var(--c);
+    font-variant-numeric:tabular-nums;
+  }
+  .cnt .num.pop{animation:pop .5s}
+  .cnt .lab{color:var(--muted); text-transform:uppercase; letter-spacing:2px; font-size:.72rem; margin-top:6px}
+  @media (min-width:900px){ .cnt .num{font-size:clamp(4.5rem,7vw,7rem)} .cnt .ico{font-size:2.6rem; height:3rem} }
+  @keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.45) rotate(-4deg);color:var(--hot)}100%{transform:scale(1)}}
+
+  .rank{margin-top:16px; font-size:1.1rem; text-align:center}
+  .rank b{color:var(--ok)}
+
+  .split{margin-top:14px}
+  .split-bar{display:flex; height:14px; border-radius:99px; overflow:hidden; background:#0004}
+  .split-bar i{display:block; height:100%; transition:width .4s}
+  .split-bar .sb{background:var(--bes)} .split-bar .sp{background:var(--par)}
+  .split-legend{display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); margin-top:6px}
+  .split-legend b.b{color:var(--bes)} .split-legend b.p{color:var(--par)}
+
+  .meter{height:12px; border-radius:99px; background:#0004; overflow:hidden; margin-top:18px}
+  #level{height:100%; width:0; background:linear-gradient(90deg,var(--ok),var(--bes),var(--hot)); transition:width .06s}
+  #status{margin-top:10px; text-align:center; color:var(--muted); font-size:.9rem; min-height:1.3em}
+
+  .controls{display:grid; grid-template-columns:1fr 1fr auto; gap:10px; margin-top:18px}
+  .controls .main{grid-column:1 / -1; max-width:none; width:100%}
+  .controls button{white-space:nowrap}
+  .controls .add-b,.controls .add-p{display:flex; align-items:center; justify-content:center; gap:6px; padding:12px 10px}
+  .controls .add-b{background:#ffcf3322; color:var(--bes)} .controls .add-b:hover{background:#ffcf3340}
+  .controls .add-p{background:#35d0ff22; color:var(--par)} .controls .add-p:hover{background:#35d0ff40}
+  .controls .danger{padding:12px 16px; font-size:.9rem}
+  @media (max-width:380px){ .controls button{padding-left:8px; padding-right:8px; font-size:.88rem} }
+  button{
+    font:inherit; font-weight:700; border:0; border-radius:999px; padding:11px 20px; cursor:pointer;
+    background:#3a2a60; color:var(--ink); transition:transform .1s, background .2s;
+  }
+  button:hover{transform:translateY(-2px); background:#4b3880}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--par); outline-offset:2px}
+  button.main{background:var(--bes); color:#2a1d00; font-size:1.15rem; padding:16px 30px}
+  button.main.on{background:var(--hot); color:#fff}
+  button.danger{background:#5a1f33}
+  button.add-b{border:1px solid var(--bes)} button.add-p{border:1px solid var(--par)}
+  button.danger:hover{background:#7a2a45}
+
+  /* ---------- Statistiche ---------- */
+  .tiles{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+  .tile{background:#0003; border-radius:14px; padding:12px 10px; text-align:center}
+  .tile .v{font-size:1.5rem; font-weight:800; font-variant-numeric:tabular-nums}
+  .tile .k{font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:2px}
+  @media (min-width:900px){ .tiles{grid-template-columns:repeat(4,1fr)} .tile .v{font-size:1.35rem} }
+  @media (min-width:900px) and (max-width:1100px){ .tiles{grid-template-columns:repeat(2,1fr)} }
+
+  .tops{display:grid; grid-template-columns:1fr; gap:16px; margin-top:20px}
+  @media (min-width:560px){ .tops{grid-template-columns:1fr 1fr} }
+  .top-h{font-size:.78rem; text-transform:uppercase; letter-spacing:1.5px; margin:0 0 8px}
+  .top-h.b{color:var(--bes)} .top-h.p{color:var(--par)}
+  .toplist{list-style:none; padding:0; margin:0}
+  .toplist li{position:relative; padding:6px 8px; margin-bottom:5px; border-radius:8px; background:#0003; overflow:hidden; font-size:.88rem; display:flex; justify-content:space-between; gap:8px}
+  .toplist li i{position:absolute; inset:0 auto 0 0; opacity:.22; border-radius:8px}
+  .toplist.b li i{background:var(--bes)} .toplist.p li i{background:var(--par)}
+  .toplist li span{position:relative}
+  .toplist li.empty{color:var(--muted); font-style:italic}
+
+  /* ---------- Frase / registro ---------- */
+  #live{min-height:3em; padding:10px 12px; background:#0003; border-radius:12px; color:var(--muted); font-style:italic; overflow-wrap:anywhere}
+  .tabs{display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap}
+  .tabs button{padding:6px 14px; font-size:.82rem; background:#0003}
+  .tabs button.active{background:var(--ink); color:var(--bg)}
+  #log{list-style:none; padding:0; margin:0; max-height:260px; overflow:auto}
+  @media (min-width:900px){ #log{max-height:340px} }
+  #log li{padding:8px 10px; border-bottom:1px solid var(--line); font-size:.92rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  #log li time{color:var(--muted); font-size:.8rem}
+  #log .tag{font-size:.65rem; font-weight:800; text-transform:uppercase; letter-spacing:1px; padding:2px 8px; border-radius:99px; color:#1a1030}
+  #log .tag.b{background:var(--bes)} #log .tag.p{background:var(--par)}
+  #log mark{border-radius:6px; padding:0 6px; color:#fff}
+  #log mark.b{background:var(--hot)} #log mark.p{background:#1d7fa8}
+  #log li.none{color:var(--muted); display:block}
+
+  /* ---------- Impostazioni ---------- */
+  .row{display:flex; gap:8px; align-items:center}
+  .row label{flex:1}
+  input[type=text],input[type=number]{
+    flex:1; font:inherit; color:var(--ink); background:#0004; border:1px solid #ffffff22;
+    border-radius:12px; padding:10px 12px; min-width:0;
+  }
+  input[type=number]{flex:0 0 90px}
+  .settings .row{margin-bottom:10px}
+  .hint{color:var(--muted); font-size:.82rem; margin-top:10px; line-height:1.45}
+  #warn{display:none; background:#5a1f33; padding:12px; border-radius:12px; margin-bottom:16px}
+
+  /* ---------- Effetti ---------- */
+  body.flash{animation:flash .6s}
+  @keyframes flash{0%{background:#ffcf33}100%{}}
+  .shake{animation:shake .5s}
+  @keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  .fly{position:fixed; pointer-events:none; font-size:2rem; z-index:10; animation:fly 1.6s ease-out forwards}
+  @keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)); opacity:0}}
+  .scene{position:fixed; inset:0; z-index:20; pointer-events:none; overflow:hidden}
+  .scene .ico{position:absolute; left:50%; top:45%; font-size:5.5rem; line-height:1; will-change:transform,opacity;
+    filter:drop-shadow(0 0 18px #ffcf33aa)}
+  .scene .boom{position:absolute; left:50%; top:45%; font-size:9rem; line-height:1; transform:translate(-50%,-50%) scale(0); opacity:0}
+  .scene .shard{position:absolute; left:50%; top:45%; font-size:3rem; line-height:1; will-change:transform,opacity}
+  footer{color:var(--muted); font-size:.75rem; text-align:center; max-width:640px; margin:26px auto 0}
+  @media (prefers-reduced-motion:reduce){ .scene,.fly{display:none} body.flash,.shake,.cnt .num.pop{animation:none} }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <button class="burger" id="burger" aria-label="Apri il menu" aria-expanded="false" aria-controls="drawer">
+      <span></span><span></span><span></span>
+    </button>
+    <h1>🎙️ <span class="b">Sboc</span><span class="p">cometro</span></h1>
+    <p class="sub">Ascolta, rileva, conta: bestemmie e parolacce, con statistiche.</p>
+  </header>
+
+  <div id="warn">Il tuo browser non supporta il riconoscimento vocale. Usa <b>Google Chrome</b> o <b>Microsoft Edge</b> (da <code>localhost</code> o HTTPS).</div>
+
+  <div class="layout">
+    <div class="col left">
+
+      <section class="card order-1" id="wrap">
+        <div class="counters">
+          <div class="cnt b">
+            <div class="ico" id="halo">😇</div>
+            <div class="num" id="cB">0</div>
+            <div class="lab">bestemmie</div>
+          </div>
+          <div class="cnt p">
+            <div class="ico">🤬</div>
+            <div class="num" id="cP">0</div>
+            <div class="lab">parolacce</div>
+          </div>
+        </div>
+
+        <div class="rank" id="rank"></div>
+
+        <div class="split">
+          <div class="split-bar" role="img" id="splitBar" aria-label="Ripartizione tra bestemmie e parolacce">
+            <i class="sb" id="sB" style="width:0"></i><i class="sp" id="sP" style="width:0"></i>
+          </div>
+          <div class="split-legend">
+            <span><b class="b" id="pctB">0%</b> bestemmie</span>
+            <span>parolacce <b class="p" id="pctP">0%</b></span>
+          </div>
+        </div>
+
+        <div class="meter"><div id="level"></div></div>
+        <div id="status" role="status">Premi il pulsante per iniziare l'ascolto.</div>
+
+        <div class="controls">
+          <button class="main" id="toggle">🎤 Avvia ascolto</button>
+          <button class="add-b" id="plusB">➕ Bestemmia</button>
+          <button class="add-p" id="plusP">➕ Parolaccia</button>
+          <button class="danger" id="reset">Azzera</button>
+        </div>
+      </section>
+
+      <section class="card order-3">
+        <h2>🗣️ Ultima frase captata</h2>
+        <div id="live">…</div>
+      </section>
+
+    </div>
+
+    <div class="col right">
+
+      <section class="card order-2">
+        <h2>📊 Statistiche</h2>
+        <div class="tiles">
+          <div class="tile"><div class="v" id="total">0</div><div class="k">totale</div></div>
+          <div class="tile"><div class="v" id="jar">0,00 €</div><div class="k">nel salvadanaio</div></div>
+          <div class="tile"><div class="v" id="rate">0</div><div class="k">al minuto</div></div>
+          <div class="tile"><div class="v" id="elapsed">0:00</div><div class="k">in ascolto</div></div>
+        </div>
+        <div class="tops">
+          <div>
+            <h3 class="top-h b">Bestemmie più gettonate</h3>
+            <ul class="toplist b" id="topB"></ul>
+          </div>
+          <div>
+            <h3 class="top-h p">Parolacce più gettonate</h3>
+            <ul class="toplist p" id="topP"></ul>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>Menu</h2>
+      <button class="close" id="closeMenu" aria-label="Chiudi il menu">✕</button>
+    </div>
+    <div class="dtabs" role="tablist">
+      <button class="active" data-pane="history" role="tab">📜 Storico</button>
+      <button data-pane="settings" role="tab">⚙️ Impostazioni</button>
+    </div>
+
+    <div class="pane" id="pane-history">
+      <div class="tabs">
+        <button class="active" data-f="all">Tutte</button>
+        <button data-f="b">Bestemmie</button>
+        <button data-f="p">Parolacce</button>
+      </div>
+      <ul id="log"></ul>
+    </div>
+
+    <div class="pane settings" id="pane-settings" hidden>
+      <div class="row"><label for="feeB">Multa per bestemmia (€)</label><input type="number" id="feeB" min="0" step="0.5" value="1"></div>
+      <div class="row"><label for="feeP">Multa per parolaccia (€)</label><input type="number" id="feeP" min="0" step="0.5" value="0.5"></div>
+      <div class="hint">
+        <b>Bestemmia</b>: un termine sacro vicino a un epiteto offensivo (in qualsiasi ordine, a distanza di massimo 2 parole).
+        <b>Parolaccia</b>: una singola espressione volgare. Una bestemmia non viene contata anche come parolaccia.
+        Il grado si calcola sul punteggio: bestemmia = 2 punti, parolaccia = 1 punto.
+      </div>
+    </div>
+  </aside>
+
+  <footer>
+    Il riconoscimento vocale usa il servizio del browser (in Chrome l'audio viene elaborato dai server di Google). Il contatore è salvato solo in questo browser. Progetto goliardico: nessun giudizio, solo statistica.
+  </footer>
+</div>
+
+<script>
+(() => {
+  // ---------- Lessico ----------
+  // Termini codificati (ROT13) per tenere il sorgente pulito; modificabili qui.
+  const rot13 = s => s.replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 97 + 13) % 26 + 97));
+  const words = s => new Set(rot13(s).split(" "));
+
+  // Epiteti che, accanto a un termine sacro, formano una bestemmia.
+  const TERMS = words("cbepb pnar znvnyr obvn ynqeb onfgneqb onfgneqn fpuvsbfb zreqn fgebamb irezr vasnzr gebvn chggnan yhevqb nffnffvab vzcrfgngb cbepn znvnyn ynqen fpuvsbfn yhevqn vzcrfgngn nffnffvan inppn pntan mbppbyn fgebamn znyrqrggn");
+  const SACRED = new Set(["dio","madonna","cristo","gesu","gesucristo","maria","padreterno","signore","santo","santa","ostia"]);
+  // Parolacce: contano anche da sole.
+  const SWEAR = words("pnmmb pnmmv zreqn zreqr fgebamb fgebamn fgebamv fgebamr zvapuvn inssnaphyb snaphyb pbtyvbar pbtyvbav chggnan chggnar gebvn gebvr onfgneqb onfgneqn pheb pheb svtn svpn sbggvgv pnmmngn pnmmngr fgebamngn fgebamngr chggnangn zvtabggn mbppbyn ebzcvpbtyvbav vapnmmngb vapnmmngn fpnmmb");
+  const SWEAR_LIST = [...SWEAR];
+  const MAX_GAP = 2; // parole intermedie ammesse
+
+  // Il browser può censurare le parolacce con asterischi (es. "m****"): le ricostruiamo da iniziale e lunghezza.
+  const uncensor = t => t.replace(/(^|[^a-z*])([a-z])(\*+)/g, (m, pre, l, s) => {
+    const c = SWEAR_LIST.find(x => x[0] === l && x.length === 1 + s.length);
+    return pre + " " + (c || "") + " ";
+  });
+  const normalize = t => uncensor(t.toLowerCase()).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/padre eterno/g, "padreterno").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
+
+  const isCompound = w => w.length > 6 && [...TERMS].some(t => [...SACRED].some(s => w === t + s || w === s + t));
+
+  // Restituisce {bes: [...], par: [...]} (bestemmie e parolacce trovate).
+  function detect(text) {
+    const w = normalize(text), used = new Set(), bes = [], par = [];
+    for (let i = 0; i < w.length; i++) {
+      if (used.has(i)) continue;
+      const a = w[i];
+      // Parole unite dal riconoscimento (es. due termini trascritti come un'unica parola)
+      if (isCompound(a)) { used.add(i); bes.push(a); continue; }
+      const isS = SACRED.has(a), isT = TERMS.has(a);
+      if (!isS && !isT) continue;
+      for (let j = i + 1; j < w.length && j <= i + 1 + MAX_GAP; j++) {
+        if (used.has(j)) continue;
+        const b = w[j];
+        if ((isS && TERMS.has(b)) || (isT && SACRED.has(b))) {
+          used.add(i); used.add(j); bes.push(w.slice(i, j + 1).join(" ")); break;
+        }
+      }
+    }
+    // Parolacce: solo parole non già assorbite da una bestemmia.
+    for (let i = 0; i < w.length; i++) if (!used.has(i) && SWEAR.has(w[i])) par.push(w[i]);
+    return {bes, par};
+  }
+
+  // ---------- Stato ----------
+  const $ = id => document.getElementById(id);
+  const KEY = "sboccometro";
+  const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+  const old = JSON.parse(localStorage.getItem("bestemmiator") || "null"); // migrazione dalla vecchia versione
+  const store = raw || (old ? {
+    bes: old.count || 0, feeB: old.fee ?? 1,
+    log: (old.log || []).map(e => ({...e, type: "b"}))
+  } : {});
+  let bes = store.bes || 0, par = store.par || 0;
+  let feeB = store.feeB ?? 1, feeP = store.feeP ?? 0.5;
+  let log = store.log || [];
+  let freq = store.freq || {b: {}, p: {}};
+  let filter = "all";
+  $("feeB").value = feeB; $("feeP").value = feeP;
+  const save = () => localStorage.setItem(KEY, JSON.stringify({bes, par, feeB, feeP, freq, log: log.slice(0, 100)}));
+
+  const RANKS = [
+    [0, "😇", "Santo subito"], [1, "🙂", "Chierichetto pentito"], [3, "😬", "Peccatore occasionale"],
+    [6, "😈", "Scaricatore di porto"], [10, "🔥", "Dannato recidivo"], [20, "👹", "Demone certificato"],
+    [40, "☄️", "Nemico pubblico del Paradiso"], [80, "🌋", "Leggenda dell'Inferno"]
+  ];
+
+  const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const eur = n => n.toFixed(2).replace(".", ",") + " €";
+  const dec = n => n.toFixed(1).replace(".", ",");
+
+  function renderTop(ul, obj) {
+    ul.innerHTML = "";
+    const items = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (!items.length) { ul.innerHTML = '<li class="empty">Nessun dato</li>'; return; }
+    const max = items[0][1];
+    for (const [k, n] of items) {
+      const li = document.createElement("li");
+      const bar = document.createElement("i"); bar.style.width = (n / max * 100) + "%";
+      const name = document.createElement("span"); name.textContent = k;
+      const num = document.createElement("span"); num.textContent = n + "×";
+      li.append(bar, name, num); ul.appendChild(li);
+    }
+  }
+
+  function render() {
+    const total = bes + par, score = bes * 2 + par;
+    $("cB").textContent = bes; $("cP").textContent = par; $("total").textContent = total;
+    let r = RANKS[0]; for (const x of RANKS) if (score >= x[0]) r = x;
+    $("halo").textContent = r[1];
+    $("rank").innerHTML = "Grado: <b>" + r[2] + "</b>";
+    $("jar").textContent = eur(bes * feeB + par * feeP);
+    const mins = Math.max(elapsedMs() / 60000, 1 / 6);
+    $("rate").textContent = elapsedMs() ? dec(total / mins) : "0";
+    $("elapsed").textContent = fmt(elapsedMs());
+    const pB = total ? Math.round(bes / total * 100) : 0, pP = total ? 100 - pB : 0;
+    $("sB").style.width = pB + "%"; $("sP").style.width = pP + "%";
+    $("pctB").textContent = pB + "%"; $("pctP").textContent = pP + "%";
+    $("splitBar").setAttribute("aria-label", `Bestemmie ${pB}%, parolacce ${pP}%`);
+  }
+  function renderStats() { renderTop($("topB"), freq.b); renderTop($("topP"), freq.p); }
+
+  function renderLog() {
+    const ul = $("log"); ul.innerHTML = "";
+    const rows = log.filter(e => filter === "all" || e.type === filter);
+    if (!rows.length) {
+      ul.innerHTML = '<li class="none">Ancora nessuna rilevazione. Sei un santo!</li>'; return;
+    }
+    for (const e of rows) {
+      const li = document.createElement("li");
+      const tag = document.createElement("span"); tag.className = "tag " + e.type;
+      tag.textContent = e.type === "b" ? "Bestemmia" : "Parolaccia";
+      const t = document.createElement("time"); t.textContent = e.time;
+      const m = document.createElement("mark"); m.className = e.type; m.textContent = e.hit;
+      li.append(tag, t, m); ul.appendChild(li);
+    }
+  }
+  const renderAll = () => { render(); renderStats(); renderLog(); };
+
+  // ---------- Effetti ----------
+  let actx;
+  const audio = () => {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  };
+  function thunder() {
+    try {
+      const a = audio();
+      const n = a.createBuffer(1, a.sampleRate * 0.9, a.sampleRate), d = n.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
+      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      f.type = "lowpass"; f.frequency.value = 400; g.gain.value = 0.9;
+      src.buffer = n; src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+    } catch {}
+  }
+  // "Bip" da censura televisiva per le parolacce.
+  function bleep() {
+    try {
+      const a = audio(), o = a.createOscillator(), g = a.createGain();
+      o.type = "sine"; o.frequency.value = 1000; g.gain.value = 0.12;
+      o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.45);
+    } catch {}
+  }
+  // Sceglie le icone in base all'animale e al soggetto sacro della rilevazione.
+  function classify(hit) {
+    const animal = /porc|maial/.test(hit) ? "🐷" : /\bcane\b|cagna/.test(hit) ? "🐶" : /vacc/.test(hit) ? "🐮" : "😈";
+    const holy = /madonna|maria/.test(hit) ? "🧕" : "🧔";
+    return {animal, holy};
+  }
+
+  // Scena: le due icone entrano in zoom, pulsano, si scontrano ed esplodono.
+  let sceneBusy = false;
+  function playScene(hit) {
+    if (sceneBusy) return; // una sola scena (e un solo tuono) alla volta
+    sceneBusy = true;
+    const {animal, holy} = classify(hit);
+    const scene = document.createElement("div"); scene.className = "scene";
+    const mk = (ch, cls) => { const e = document.createElement("div"); e.className = cls; e.textContent = ch; scene.appendChild(e); return e; };
+    const a = mk(animal, "ico"), h = mk(holy, "ico"), boom = mk("💥", "boom");
+    document.body.appendChild(scene);
+    const W = innerWidth, off = Math.min(W * 0.28, 260);
+    const T = (x, s, r) => `translate(-50%,-50%) translateX(${x}px) scale(${s}) rotate(${r}deg)`;
+    const opts = {duration: 2200, easing: "ease-in-out", fill: "forwards"};
+    a.animate([
+      {transform: T(-W, 0, -180), opacity: 0, offset: 0},
+      {transform: T(-off, 1.6, 0), opacity: 1, offset: .18},
+      {transform: T(-off, 2.6, -12), offset: .28},
+      {transform: T(-off, 1.2, 8), offset: .38},
+      {transform: T(-off, 2.8, -10), offset: .48},
+      {transform: T(-off, 1.4, 6), offset: .55},
+      {transform: T(-20, 3.2, 0), opacity: 1, offset: .68},
+      {transform: T(-20, 4.5, 0), opacity: 0, offset: .72},
+      {transform: T(-20, 4.5, 0), opacity: 0, offset: 1}
+    ], opts);
+    h.animate([
+      {transform: T(W, 0, 180), opacity: 0, offset: 0},
+      {transform: T(off, 1.6, 0), opacity: 1, offset: .18},
+      {transform: T(off, 1.2, 8), offset: .28},
+      {transform: T(off, 2.8, -10), offset: .38},
+      {transform: T(off, 1.4, 6), offset: .48},
+      {transform: T(off, 2.6, -12), offset: .55},
+      {transform: T(20, 3.2, 0), opacity: 1, offset: .68},
+      {transform: T(20, 4.5, 0), opacity: 0, offset: .72},
+      {transform: T(20, 4.5, 0), opacity: 0, offset: 1}
+    ], opts);
+    boom.animate([
+      {transform: "translate(-50%,-50%) scale(0)", opacity: 0, offset: 0},
+      {transform: "translate(-50%,-50%) scale(0)", opacity: 0, offset: .68},
+      {transform: "translate(-50%,-50%) scale(1.6) rotate(10deg)", opacity: 1, offset: .76},
+      {transform: "translate(-50%,-50%) scale(2.6) rotate(-8deg)", opacity: 0, offset: 1}
+    ], opts);
+    for (let i = 0; i < 26; i++) {
+      const s = mk([animal, holy, animal, holy, "✨", "⚡"][i % 6], "shard");
+      const ang = Math.random() * Math.PI * 2, dist = 160 + Math.random() * Math.min(W, 700) * 0.45;
+      const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist;
+      const sc = 0.6 + Math.random() * 1.4, rot = Math.random() * 900 - 450;
+      s.style.opacity = 0;
+      s.animate([
+        {transform: "translate(-50%,-50%) scale(0)", opacity: 0, offset: 0},
+        {transform: "translate(-50%,-50%) scale(0)", opacity: 0, offset: .7},
+        {transform: `translate(-50%,-50%) scale(${sc})`, opacity: 1, offset: .73},
+        {transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy + 120}px)) scale(${sc * .4}) rotate(${rot}deg)`, opacity: 0, offset: 1}
+      ], {duration: 2200, easing: "cubic-bezier(.1,.7,.3,1)", fill: "forwards"});
+    }
+    setTimeout(thunder, 2200 * 0.7);
+    setTimeout(() => { scene.remove(); sceneBusy = false; }, 2300);
+  }
+
+  function burst(el, bits, n) {
+    const rect = el.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    for (let i = 0; i < n; i++) {
+      const f = document.createElement("div"); f.className = "fly";
+      f.textContent = bits[Math.random() * bits.length | 0];
+      f.style.left = cx + "px"; f.style.top = cy + "px";
+      f.style.setProperty("--dx", (Math.random() * 500 - 250) + "px");
+      f.style.setProperty("--dy", (Math.random() * -400 - 40) + "px");
+      f.style.setProperty("--r", (Math.random() * 720 - 360) + "deg");
+      document.body.appendChild(f); setTimeout(() => f.remove(), 1700);
+    }
+  }
+
+  function fx(type, hit) {
+    const num = $(type === "b" ? "cB" : "cP");
+    num.classList.remove("pop"); void num.offsetWidth; num.classList.add("pop");
+    const w = $("wrap"); w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake");
+    if (type === "b") {
+      playScene(hit); // il tuono parte da solo, sincronizzato con l'esplosione
+      document.body.classList.remove("flash"); void document.body.offsetWidth; document.body.classList.add("flash");
+      burst(num, ["⚡","😈","🔥","💸","👼","☁️"], 16);
+    } else {
+      bleep();
+      burst(num, ["🤬","💢","🔇","🧼"], 10);
+    }
+  }
+
+  function addHit(type, hit, manual) {
+    if (type === "b") bes++; else par++;
+    if (!manual) freq[type][hit] = (freq[type][hit] || 0) + 1;
+    log.unshift({type, hit, time: new Date().toLocaleTimeString("it-IT")});
+    save(); renderAll(); fx(type, hit);
+  }
+
+  // ---------- Riconoscimento vocale ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) $("warn").style.display = "block";
+
+  let rec = null, listening = false, startedAt = 0, accumulated = 0, counted = {}, seen = {};
+  const elapsedMs = () => accumulated + (listening ? Date.now() - startedAt : 0);
+
+  function setupRec() {
+    rec = new SR();
+    rec.lang = "it-IT"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.onstart = () => { counted = {}; seen = {}; };
+    rec.onresult = ev => {
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const text = ev.results[i][0].transcript;
+        $("live").textContent = text;
+        const hits = detect(text);
+        const now = Date.now(), norm = normalize(text).join(" ");
+        // Il motore a volte ripropone lo stesso testo come nuovo risultato (duplicato, cumulativo o ri-segmentato):
+        // un risultato nuovo che coincide con uno appena arrivato eredita i suoi conteggi, senza ricontare.
+        if (!counted[i]) {
+          const c0 = {b: 0, p: 0};
+          if (norm) for (const k in seen) {
+            if (now - seen[k].t > 2500) continue;
+            if (seen[k].norm.includes(norm) || norm.includes(seen[k].norm)) {
+              c0.b = Math.max(c0.b, counted[k].b); c0.p = Math.max(c0.p, counted[k].p);
+            }
+          }
+          counted[i] = c0;
+        }
+        seen[i] = {norm, t: now};
+        const c = counted[i];
+        for (let k = c.b; k < hits.bes.length; k++) addHit("b", hits.bes[k]);
+        for (let k = c.p; k < hits.par.length; k++) addHit("p", hits.par[k]);
+        c.b = Math.max(c.b, hits.bes.length); c.p = Math.max(c.p, hits.par.length);
+      }
+    };
+    rec.onerror = e => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        $("status").textContent = "⛔ Accesso al microfono negato. Consentilo dalle impostazioni del sito.";
+        stop();
+      } else if (e.error !== "no-speech" && e.error !== "aborted") {
+        $("status").textContent = "Errore riconoscimento: " + e.error;
+      }
+    };
+    // Il browser chiude la sessione dopo un po': la riavviamo finché siamo in ascolto.
+    rec.onend = () => { if (listening) { try { rec.start(); } catch {} } };
+  }
+
+  // ---------- Livello microfono ----------
+  let stream, analyser, raf;
+  async function startMeter() {
+    stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const a = audio();
+    const src = a.createMediaStreamSource(stream);
+    analyser = a.createAnalyser(); analyser.fftSize = 512; src.connect(analyser);
+    const buf = new Uint8Array(analyser.fftSize);
+    const tick = () => {
+      analyser.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      $("level").style.width = Math.min(100, peak / 64 * 100) + "%";
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  function stopMeter() {
+    cancelAnimationFrame(raf); $("level").style.width = "0";
+    stream && stream.getTracks().forEach(t => t.stop()); stream = null;
+  }
+
+  async function start() {
+    if (!SR) { $("warn").style.display = "block"; return; }
+    try { await startMeter(); }
+    catch { $("status").textContent = "⛔ Impossibile accedere al microfono."; return; }
+    if (!rec) setupRec();
+    listening = true; startedAt = Date.now();
+    try { rec.start(); } catch {}
+    $("toggle").textContent = "⏹️ Ferma ascolto"; $("toggle").classList.add("on");
+    $("status").textContent = "🎧 In ascolto… parla pure (con moderazione).";
+  }
+  function stop() {
+    if (listening) accumulated += Date.now() - startedAt;
+    listening = false;
+    try { rec && rec.stop(); } catch {}
+    stopMeter();
+    $("toggle").textContent = "🎤 Avvia ascolto"; $("toggle").classList.remove("on");
+    if (!$("status").textContent.startsWith("⛔")) $("status").textContent = "Ascolto fermato.";
+  }
+
+  // ---------- UI ----------
+  $("toggle").onclick = () => listening ? stop() : start();
+  $("plusB").onclick = () => addHit("b", "(aggiunta manuale)", true);
+  $("plusP").onclick = () => addHit("p", "(aggiunta manuale)", true);
+  $("reset").onclick = () => {
+    if (!confirm("Azzerare contatori, statistiche e registro?")) return;
+    bes = 0; par = 0; log = []; freq = {b: {}, p: {}};
+    accumulated = 0; startedAt = Date.now(); save(); renderAll();
+  };
+  $("feeB").oninput = e => { feeB = parseFloat(e.target.value) || 0; save(); render(); };
+  $("feeP").oninput = e => { feeP = parseFloat(e.target.value) || 0; save(); render(); };
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    filter = b.dataset.f;
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
+    renderLog();
+  });
+
+  // ---------- Menu laterale ----------
+  const drawer = $("drawer"), overlay = $("overlay"), burger = $("burger");
+  function showPane(name) {
+    document.querySelectorAll(".dtabs button").forEach(b => b.classList.toggle("active", b.dataset.pane === name));
+    $("pane-history").hidden = name !== "history";
+    $("pane-settings").hidden = name !== "settings";
+  }
+  function openMenu() {
+    drawer.classList.add("open"); overlay.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false"); burger.setAttribute("aria-expanded", "true");
+    document.body.classList.add("menu-open"); $("closeMenu").focus();
+  }
+  function closeMenu() {
+    drawer.classList.remove("open"); overlay.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true"); burger.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open"); burger.focus();
+  }
+  burger.onclick = openMenu;
+  $("closeMenu").onclick = closeMenu;
+  overlay.onclick = closeMenu;
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && drawer.classList.contains("open")) closeMenu(); });
+  document.querySelectorAll(".dtabs button").forEach(b => b.onclick = () => showPane(b.dataset.pane));
+
+  setInterval(render, 1000);
+  renderAll();
+})();
+</script>
+</body>
+</html>
