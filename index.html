@@ -369,9 +369,13 @@
   const save = () => localStorage.setItem(KEY, JSON.stringify({bes, par, feeB, feeP, freq, log: log.slice(0, 100)}));
 
   const RANKS = [
-    [0, "😇", "Santo subito"], [1, "🙂", "Chierichetto pentito"], [3, "😬", "Peccatore occasionale"],
-    [6, "😈", "Scaricatore di porto"], [10, "🔥", "Dannato recidivo"], [20, "👹", "Demone certificato"],
-    [40, "☄️", "Nemico pubblico del Paradiso"], [80, "🌋", "Leggenda dell'Inferno"]
+    [0, "😇", "Santo subito"], [1, "🙂", "Chierichetto pentito"], [2, "😌", "Boy scout in libera uscita"],
+    [3, "😬", "Peccatore occasionale"], [5, "🤭", "Lingua che scappa"], [8, "😏", "Scaricatore di porto"],
+    [12, "😤", "Fumantino di quartiere"], [16, "🧨", "Miccia corta"], [20, "😈", "Dannato recidivo"],
+    [26, "🔥", "Tizzone d'Inferno"], [33, "👹", "Demone certificato"], [42, "🌶️", "Peperoncino umano"],
+    [52, "⚡", "Fulmine di Giove"], [64, "☄️", "Nemico pubblico del Paradiso"], [78, "🧛", "Conte dei Dannati"],
+    [95, "🐉", "Drago sputafuoco"], [115, "🌋", "Leggenda dell'Inferno"], [140, "👑", "Re degli Inferi"],
+    [175, "🪐", "Cataclisma cosmico"], [220, "♾️", "Divinità dell'Oltretomba"]
   ];
 
   const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
