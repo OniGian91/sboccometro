@@ -242,6 +242,44 @@
   .shout .word.b{color:var(--bes)}
   .shout .xm{margin-top:1vh; font-weight:900; font-size:clamp(2rem,9vw,6rem); color:var(--hot); text-shadow:0 3px 10px #000a,0 8px 24px #000b; animation:shout 1.5s ease-out forwards}
   @keyframes shout{0%{transform:scale(.2) rotate(-6deg); opacity:0}12%{transform:scale(1.15) rotate(2deg); opacity:1}25%{transform:scale(1) rotate(0)}75%{transform:scale(1.04); opacity:1}100%{transform:scale(1.5); opacity:0}}
+  /* ---------- Andamento nel tempo ---------- */
+  .xp{margin-top:16px}
+  .xp-btn{display:flex; align-items:center; justify-content:space-between; width:100%; background:transparent; box-shadow:none; border-radius:12px;
+    border-bottom:1px solid var(--line); color:var(--ink); font-size:.95rem; padding:10px 6px}
+  .xp-btn:hover{transform:none; background:#ffffff08}
+  .xp-btn .chev{font-style:normal; font-size:1.1rem; transition:transform .35s ease}
+  .xp-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .xp-wrap{display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .4s ease, opacity .3s ease, visibility 0s .4s}
+  .xp-wrap.open{grid-template-rows:1fr; opacity:1; visibility:visible; transition:grid-template-rows .4s ease, opacity .3s ease}
+  .xp-inner{overflow:hidden; min-height:0}
+  .xp-body{padding-top:12px}
+  .xp-empty{color:var(--muted); font-size:.88rem; margin:0; font-style:italic}
+  .xp-h{margin:14px 0 6px; font-size:.82rem; letter-spacing:1px; text-transform:uppercase; color:var(--muted)}
+  .xp-h:first-child{margin-top:0}
+  .xp-legend{display:flex; gap:14px; font-size:.8rem; color:var(--ink); margin-bottom:4px}
+  .xp-legend i{display:inline-block; width:14px; height:3px; border-radius:2px; margin-right:6px; vertical-align:middle}
+  .xp-legend i.b{background:var(--bes)} .xp-legend i.p{background:var(--par)}
+  .chart{position:relative; width:100%; touch-action:pan-y}
+  .chart svg{display:block; width:100%; height:auto; overflow:visible}
+  .chart .grid{stroke:#ffffff14; stroke-width:1}
+  .chart .axis{stroke:#ffffff30; stroke-width:1}
+  .chart text{fill:var(--muted); font-size:11px; font-family:inherit}
+  .chart .ln{fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
+  .chart .ln.b{stroke:var(--bes)} .chart .ln.p{stroke:var(--par)} .chart .ln.s{stroke:var(--ink)}
+  .chart .area{fill:#ffffff12}
+  .chart .dot{stroke:var(--card); stroke-width:2}
+  .chart .dot.b{fill:var(--bes)} .chart .dot.p{fill:var(--par)}
+  .chart .mk{fill:var(--ink); stroke:var(--card); stroke-width:2}
+  .chart .mk-t{fill:var(--bg); font-size:10px; font-weight:800; text-anchor:middle}
+  .chart .cross{stroke:#ffffff55; stroke-width:1; stroke-dasharray:3 3}
+  .chart .tip{position:absolute; z-index:2; pointer-events:none; background:#0b121c; border:1px solid var(--line); border-radius:10px; padding:7px 10px;
+    font-size:.78rem; line-height:1.35; color:var(--ink); box-shadow:0 6px 20px #0009; white-space:nowrap; max-width:80vw; overflow:hidden; text-overflow:ellipsis}
+  .chart .tip b{font-weight:800}
+  .xp-list{margin:10px 0 0; padding:0; list-style:none; font-size:.85rem; display:grid; gap:4px}
+  .xp-list li{display:flex; gap:8px; align-items:baseline}
+  .xp-list .n{flex:none; width:18px; height:18px; border-radius:50%; background:var(--ink); color:var(--bg); font-size:.68rem; font-weight:800; display:inline-flex; align-items:center; justify-content:center}
+  .xp-list time{color:var(--muted); font-variant-numeric:tabular-nums; flex:none}
+  @media (prefers-reduced-motion:reduce){ .xp-wrap,.xp-btn .chev{transition:none} }
   @media (prefers-reduced-motion:reduce){ .scene,.fly,.shout,.coin{display:none} body.flash,.shake,.cnt .num.pop{animation:none} }
 </style>
 </head>
@@ -350,6 +388,21 @@
             <h3 class="top-h p">Parolacce più gettonate</h3>
             <ul class="toplist p" id="topP"></ul>
           </div>
+        </div>
+
+        <div class="xp">
+          <button class="xp-btn" id="xpBtn" aria-expanded="false" aria-controls="xpWrap"><span>📈 Andamento nel tempo</span><i class="chev" aria-hidden="true">▾</i></button>
+          <div class="xp-wrap" id="xpWrap"><div class="xp-inner"><div class="xp-body">
+            <p class="xp-empty" id="xpEmpty">Nessun dato ancora: appena viene rilevata o aggiunta una parola compaiono i grafici.</p>
+            <div id="xpCharts" hidden>
+              <h3 class="xp-h">Bestemmie e parolacce nel tempo</h3>
+              <div class="xp-legend"><span><i class="b"></i>Bestemmie</span><span><i class="p"></i>Parolacce</span></div>
+              <div class="chart" id="chA" role="img" aria-label="Grafico cumulativo di bestemmie e parolacce nel tempo"></div>
+              <h3 class="xp-h">Grado nel tempo</h3>
+              <div class="chart" id="chB" role="img" aria-label="Punteggio e grado nel tempo"></div>
+              <ol class="xp-list" id="xpList" aria-label="Cambi di grado"></ol>
+            </div>
+          </div></div></div>
         </div>
       </section>
 
@@ -521,10 +574,12 @@
   let bonusScore = store.bonusScore || 0, bonusEur = store.bonusEur || 0; // extra dovuto ai moltiplicatori
   let feeB = store.feeB ?? 1, feeP = store.feeP ?? 0.5;
   let log = store.log || [];
+  let timeline = store.timeline || []; // [{ts, t:"b"|"p", s:punteggio, r:grado}] per i grafici nel tempo
+  let xpOpen = false;
   let freq = store.freq || {b: {}, p: {}};
   let filter = "all";
   $("feeB").value = feeB; $("feeP").value = feeP;
-  const save = () => localStorage.setItem(KEY, JSON.stringify({bes, par, bonusScore, bonusEur, feeB, feeP, freq, log: log.slice(0, 100)}));
+  const save = () => localStorage.setItem(KEY, JSON.stringify({bes, par, bonusScore, bonusEur, feeB, feeP, freq, log: log.slice(0, 100), timeline: timeline.slice(-800)}));
 
   // ---------- Gradi e icone ----------
   // Icone dei due contatori: cambiano man mano che il rispettivo conteggio sale.
@@ -617,7 +672,86 @@
       li.append(tag, t, m); ul.appendChild(li);
     }
   }
-  const renderAll = () => { render(); renderStats(); renderLog(); };
+  const renderAll = () => { render(); renderStats(); renderLog(); if (xpOpen) renderCharts(); };
+
+  // ---------- Grafici nel tempo ----------
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const fmtT = ms => { const s = Math.max(0, Math.round(ms / 1000)), hh = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+    return (hh ? hh + ":" + String(m).padStart(2, "0") : m) + ":" + String(ss).padStart(2, "0"); };
+  function niceTicks(max) {
+    const st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(s => max / s <= 4) || 1000;
+    const top = Math.max(st, Math.ceil(max / st) * st), t = [];
+    for (let v = 0; v <= top; v += st) t.push(v);
+    return {top, t};
+  }
+  // Punti cumulativi: uno di partenza e uno per ogni evento.
+  function timePoints() {
+    const ev = timeline.slice().sort((a, b) => a.ts - b.ts);
+    if (!ev.length) return null;
+    const t0 = ev[0].ts - 4000;
+    const pts = [{ts: t0, b: 0, p: 0, s: 0, r: RANKS_LOW[0][1], t: ""}];
+    let b = 0, p = 0;
+    for (const e of ev) { if (e.t === "b") b++; else p++; pts.push({ts: e.ts, b, p, s: e.s, r: e.r, t: e.t}); }
+    const last = pts[pts.length - 1];
+    const tEnd = Math.max(last.ts + 6000, t0 + 30000, listening ? Date.now() : 0);
+    return {pts, t0, tEnd};
+  }
+  // Disegna un grafico a gradini. series: [{k, cls}], yOf: pt -> valore, tip: pt -> html.
+  function drawChart(el, W, H, d, series, ymax, tip, marks) {
+    const L = 30, R = 10, T = 8, B = 22, iw = W - L - R, ih = H - T - B;
+    const X = ts => L + (ts - d.t0) / (d.tEnd - d.t0) * iw, Y = v => T + ih - v / ymax.top * ih;
+    let s = '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '">';
+    for (const v of ymax.t) s += '<line class="' + (v ? "grid" : "axis") + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + "</text>";
+    const nT = W < 420 ? 3 : 5;
+    for (let i = 0; i <= nT; i++) { const ts = d.t0 + (d.tEnd - d.t0) * i / nT;
+      s += '<text x="' + X(ts) + '" y="' + (H - 5) + '" text-anchor="' + (i === 0 ? "start" : i === nT ? "end" : "middle") + '">' + fmtT(ts - d.t0) + "</text>"; }
+    for (const se of series) {
+      let path = "M" + X(d.t0) + " " + Y(0), prev = 0;
+      for (const q of d.pts.slice(1)) { const v = se.v(q); path += " H" + X(q.ts) + (v !== prev ? " V" + Y(v) : ""); prev = v; }
+      path += " H" + X(d.tEnd);
+      if (se.area) s += '<path class="area" d="' + path + " V" + Y(0) + " H" + X(d.t0) + ' Z"/>';
+      s += '<path class="ln ' + se.cls + '" d="' + path + '"/>';
+      for (const q of d.pts.slice(1)) if (se.dot && se.dot(q)) s += '<circle class="dot ' + se.cls + '" cx="' + X(q.ts) + '" cy="' + Y(se.v(q)) + '" r="4"/>';
+    }
+    for (const [n, q] of marks || []) s += '<circle class="mk" cx="' + X(q.ts) + '" cy="' + Y(q.s) + '" r="9"/><text class="mk-t" x="' + X(q.ts) + '" y="' + (Y(q.s) + 3.5) + '">' + n + "</text>";
+    s += '<line class="cross" id="cr" y1="' + T + '" y2="' + (T + ih) + '" style="display:none"/><rect id="hit" x="' + L + '" y="' + T + '" width="' + iw + '" height="' + ih + '" fill="transparent"/></svg><div class="tip" style="display:none"></div>';
+    el.innerHTML = s;
+    const cr = el.querySelector("#cr"), tp = el.querySelector(".tip"), hit = el.querySelector("#hit");
+    const move = ev => {
+      const r = el.getBoundingClientRect(), x = (ev.clientX - r.left) * (W / r.width);
+      const ts = d.t0 + (x - L) / iw * (d.tEnd - d.t0);
+      let q = d.pts[0]; for (const c of d.pts) if (c.ts <= ts) q = c;
+      cr.setAttribute("x1", X(q.ts)); cr.setAttribute("x2", X(q.ts)); cr.style.display = "";
+      tp.innerHTML = '<b>' + fmtT(q.ts - d.t0) + "</b> · " + tip(q); tp.style.display = "";
+      const px = X(q.ts) * (r.width / W), tw = tp.offsetWidth;
+      tp.style.left = Math.max(0, Math.min(r.width - tw, px - tw / 2)) + "px"; tp.style.top = "-4px"; tp.style.transform = "translateY(-100%)";
+    };
+    const out = () => { cr.style.display = "none"; tp.style.display = "none"; };
+    hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", out);
+  }
+  function renderCharts() {
+    const d = timePoints();
+    $("xpEmpty").hidden = !!d; $("xpCharts").hidden = !d;
+    if (!d) return;
+    const W = Math.max(260, Math.floor($("chA").clientWidth || 320)), H = 190;
+    const maxC = Math.max(1, d.pts[d.pts.length - 1].b, d.pts[d.pts.length - 1].p);
+    drawChart($("chA"), W, H, d,
+      [{cls: "b", v: q => q.b, dot: q => q.t === "b"}, {cls: "p", v: q => q.p, dot: q => q.t === "p"}],
+      niceTicks(maxC), q => '<span style="color:var(--bes)">●</span> Bestemmie <b>' + q.b + '</b> &nbsp;<span style="color:var(--par)">●</span> Parolacce <b>' + q.p + "</b>");
+    // Cambi di grado: primo punto e ogni volta che il grado cambia.
+    const marks = [], ch = []; let prev = null;
+    for (const q of d.pts) if (q.r !== prev) { prev = q.r; if (q.t !== "") { marks.push([marks.length + 1, q]); } ch.push(q); }
+    const maxS = Math.max(1, ...d.pts.map(q => q.s));
+    drawChart($("chB"), W, H, d, [{cls: "s", area: true, v: q => q.s}], niceTicks(maxS),
+      q => "Punteggio <b>" + q.s + "</b> · " + esc(q.r), marks.slice(0, 30));
+    $("xpList").innerHTML = ch.map((q, i) => '<li><span class="n">' + (q.t === "" ? "•" : marks.findIndex(m => m[1] === q) + 1) + "</span><time>" + fmtT(q.ts - d.t0) + "</time><span>" + esc(q.r) + "</span></li>").join("");
+  }
+  $("xpBtn").addEventListener("click", () => {
+    xpOpen = $("xpWrap").classList.toggle("open");
+    $("xpBtn").setAttribute("aria-expanded", xpOpen);
+    if (xpOpen) renderCharts();
+  });
+  addEventListener("resize", () => { if (xpOpen) renderCharts(); });
 
   // ---------- Effetti ----------
   let actx;
@@ -827,7 +961,9 @@
       freq[type][hit] = (freq[type][hit] || 0) + 1;
       showCombo(mult);
     }
-    log.unshift({type, hit, mult, bs, be, auto: !manual, ts: Date.now(), time: new Date().toLocaleTimeString("it-IT")});
+    const ts = Date.now(), sc = bes * 2 + par + bonusScore;
+    log.unshift({type, hit, mult, bs, be, auto: !manual, ts, time: new Date().toLocaleTimeString("it-IT")});
+    timeline.push({ts, t: type, s: sc, r: rankFor(bes, par, sc)});
     save(); renderAll();
     // Il conteggio è già fatto: le animazioni pesanti partono subito dopo, senza bloccare l'ascolto.
     setTimeout(() => { fx(type, hit); if (!manual) shout(type, hit, mult); }, 0);
@@ -896,6 +1032,7 @@
         words.some(w => w === e.hit || w.slice(0, 4) === e.hit.slice(0, 4)));
       if (idx >= 0) {
         const e = log.splice(idx, 1)[0];
+        const ti = timeline.findIndex(x => x.ts === e.ts && x.t === "p"); if (ti >= 0) timeline.splice(ti, 1);
         par = Math.max(0, par - 1); bonusScore -= e.bs || 0; bonusEur -= e.be || 0;
         if (freq.p[e.hit] && --freq.p[e.hit] <= 0) delete freq.p[e.hit];
       }
@@ -984,7 +1121,7 @@
   $("plusP").onclick = () => addHit("p", "(aggiunta manuale)", true);
   $("reset").onclick = () => {
     if (!confirm("Azzerare contatori, statistiche e registro?")) return;
-    bes = 0; par = 0; bonusScore = 0; bonusEur = 0; streak = 0; showCombo(0); log = []; freq = {b: {}, p: {}};
+    bes = 0; par = 0; bonusScore = 0; bonusEur = 0; streak = 0; showCombo(0); log = []; timeline = []; freq = {b: {}, p: {}};
     accumulated = 0; startedAt = Date.now(); save(); renderAll();
   };
   $("feeB").oninput = e => { feeB = parseFloat(e.target.value) || 0; save(); render(); };
