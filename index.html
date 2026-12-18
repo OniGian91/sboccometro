@@ -745,20 +745,22 @@
   // Istogramma impilato: per ogni intervallo di tempo, quante parolacce (sotto) e bestemmie (sopra).
   function drawBars(el, W, H, d) {
     const L = 30, R = 10, T = 8, B = 22, iw = W - L - R, ih = H - T - B, span = d.tEnd - d.t0;
-    const maxBars = Math.max(6, Math.floor(iw / 20));
-    const bucket = [10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200].map(x => x * 1000).find(x => Math.ceil(span / x) <= maxBars) || 7200000;
-    const nb = Math.max(1, Math.ceil(span / bucket)), cnt = Array.from({length: nb}, () => ({b: 0, p: 0}));
-    for (const q of d.pts) if (q.t) cnt[Math.min(nb - 1, Math.floor((q.ts - d.t0) / bucket))][q.t]++;
+    // Una colonna per ogni minuto. Se la sessione è lunga si mostrano gli ultimi minuti che stanno nel grafico.
+    const bucket = 60000, total = Math.max(1, Math.ceil(span / bucket)), maxBars = Math.max(8, Math.floor(iw / 6));
+    const off = Math.max(0, total - maxBars), nb = Math.max(5, total - off);
+    const cnt = Array.from({length: nb}, () => ({b: 0, p: 0}));
+    for (const q of d.pts) if (q.t) { const i = Math.floor((q.ts - d.t0) / bucket) - off; if (i >= 0 && i < nb) cnt[i][q.t]++; }
     const yt = niceTicks(Math.max(1, ...cnt.map(c => c.b + c.p))), Y = v => T + ih - v / yt.top * ih;
     const sw = iw / nb, bw = Math.min(30, Math.max(5, sw - 4));
     const rr = (x, y, w, hh, r) => hh <= 0 ? "" : "M" + x + " " + (y + hh) + "V" + (y + r) + "Q" + x + " " + y + " " + (x + r) + " " + y + "H" + (x + w - r) + "Q" + (x + w) + " " + y + " " + (x + w) + " " + (y + r) + "V" + (y + hh) + "Z";
     let s = '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '">';
     for (const v of yt.t) s += '<line class="' + (v ? "grid" : "axis") + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + "</text>";
-    const every = Math.max(1, Math.ceil(nb / (W < 420 ? 4 : 7)));
+    const every = Math.max(1, Math.ceil(nb / (W < 420 ? 6 : 10)));
+    if (off) s += '<text x="' + (W - R) + '" y="' + (T + 10) + '" text-anchor="end">ultimi ' + nb + " minuti</text>";
     s += '<rect class="hl" id="hl" x="0" y="' + T + '" width="' + sw + '" height="' + ih + '" style="display:none"/>';
     cnt.forEach((c, i) => {
       const cx = L + sw * i + sw / 2, x = cx - bw / 2;
-      if (i % every === 0) s += '<text x="' + cx + '" y="' + (H - 5) + '" text-anchor="middle">' + fmtT(i * bucket) + "</text>";
+      if ((i + off) % every === 0) s += '<text x="' + cx + '" y="' + (H - 5) + '" text-anchor="middle">' + (i + off + 1) + "'</text>";
       const hp = c.p / yt.top * ih, hb = c.b / yt.top * ih, gap = c.p && c.b ? 2 : 0;
       if (c.p) s += '<path class="bar p" d="' + (c.b ? "M" + x + " " + (Y(c.p) + hp - hp) + "H" + (x + bw) + "V" + (Y(0)) + "H" + x + "Z" : rr(x, Y(c.p), bw, hp, Math.min(4, hp))) + '"/>';
       if (c.b) s += '<path class="bar b" d="' + rr(x, Y(c.p + c.b), bw, hb - gap, Math.min(4, hb)) + '"/>';
@@ -770,7 +772,7 @@
       const r = el.getBoundingClientRect(), x = (ev.clientX - r.left) * (W / r.width);
       const i = Math.max(0, Math.min(nb - 1, Math.floor((x - L) / sw))), c = cnt[i];
       hl.setAttribute("x", L + sw * i); hl.style.display = "";
-      tp.innerHTML = "<b>" + fmtT(i * bucket) + "–" + fmtT(Math.min(span, (i + 1) * bucket)) + '</b> · <span style="color:var(--bes)">●</span> Bestemmie <b>' + c.b + '</b> &nbsp;<span style="color:var(--par)">●</span> Parolacce <b>' + c.p + "</b>";
+      tp.innerHTML = "<b>Minuto " + (i + off + 1) + '</b> · <span style="color:var(--bes)">●</span> Bestemmie <b>' + c.b + '</b> &nbsp;<span style="color:var(--par)">●</span> Parolacce <b>' + c.p + "</b>";
       tp.style.display = ""; const tw = tp.offsetWidth, px = (L + sw * i + sw / 2) * (r.width / W);
       tp.style.left = Math.max(0, Math.min(r.width - tw, px - tw / 2)) + "px"; tp.style.top = "-4px"; tp.style.transform = "translateY(-100%)";
     };
