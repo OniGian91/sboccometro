@@ -353,10 +353,10 @@
   const words = s => new Set(rot13(s).split(" "));
 
   // Epiteti che, accanto a un termine sacro, formano una bestemmia.
-  const TERMS = words("cbepb pnar znvnyr obvn ynqeb onfgneqb onfgneqn fpuvsbfb zreqn fgebamb irezr vasnzr gebvn chggnan yhevqb nffnffvab vzcrfgngb cbepn znvnyn ynqen fpuvsbfn yhevqn vzcrfgngn nffnffvan inppn pntan mbppbyn fgebamn znyrqrggn");
-  const SACRED = new Set(["dio","madonna","cristo","gesu","gesucristo","maria","padreterno","signore","santo","santa","ostia"]);
+  const TERMS = words("cbepb pnar znvnyr obvn ynqeb onfgneqb onfgneqn fpuvsbfb zreqn fgebamb irezr vasnzr gebvn chggnan yhevqb nffnffvab vzcrfgngb cbepn znvnyn ynqen fpuvsbfn yhevqn vzcrfgngn nffnffvan inppn pntan mbppbyn fgebamn znyrqrggn pbeahgb pbeahgn sbgghgb sbgghgn orfgvn pntanppvn fcbepb fcbepn");
+  const SACRED = new Set(["dio","madonna","cristo","gesu","gesucristo","maria","padreterno","signore","santo","santa","ostia","iddio","domineddio","madonnina","crocifisso","gesummaria","vergine"]);
   // Parolacce: contano anche da sole.
-  const SWEAR = words("pnmmb pnmmv zreqn zreqr fgebamb fgebamn fgebamv fgebamr zvapuvn inssnaphyb snaphyb pbtyvbar pbtyvbav chggnan chggnar gebvn gebvr onfgneqb onfgneqn pheb pheb svtn svpn sbggvgv pnmmngn pnmmngr fgebamngn fgebamngr chggnangn zvtabggn mbppbyn ebzcvpbtyvbav vapnmmngb vapnmmngn fpnmmb");
+  const SWEAR = words("pnmmb pnmmv zreqn zreqr fgebamb fgebamn fgebamv fgebamr zvapuvn inssnaphyb snaphyb pbtyvbar pbtyvbav chggnan chggnar gebvn gebvr onfgneqb onfgneqn pheb svtn svpn sbggvgv pnmmngn pnmmngr fgebamngn fgebamngr chggnangn zvtabggn mbppbyn ebzcvpbtyvbav vapnmmngb vapnmmngn fpnmmb pnmmbar pnmmbav pnmmneb pnmmnev pnmmrggb vapnmmner vapnmmnefv vapnmmb vapnmmngv vapnmmngr zreqngn zreqngr zreqbfb zreqbfn zreqbar fgebambar fgebamrggb zvapuvngn zvapuvngr zvapuvr zvapuvbar zvapuvbav chggnangr chggnanppvn chggnavrer gebvbar onfgneqv onfgneqr onfgneqbar pbtyvbangn pbtyvbangr pbtyvbanppvb pbtyvbanmmb ebzcvpnmmb ebzcvcnyyr fpnffnpnmmb fpnffnpnmmv nssnaphyb vaphyner vaphyngn vaphyngb vaphyngv phyb phyv phybar phyrggb svtur svpur svtbar fobeen fobeengn fobeener fobeebar cbzcvab cbzcvav cbzcvanen zvtabggr mbppbyr mbppbybar onyqenppn onyqenppur ontnfpvn ontnfpr pntngn pntngr pntner pnpner pnpngn fpbcngn sbggrer sbgghgn sbgghgb sbgghgv sbggv fsbggrer fgenpnmmb fgenpnmmv fgensbggragr pnmmhgb fgvpnmmv gvpnmmv bfgerturgn zbegnppv pbeahgb pbeahgn pbeahgv pbeahgr");
   const SWEAR_LIST = [...SWEAR];
   const MAX_GAP = 2; // parole intermedie ammesse
   // "dio" seguito da una parola qualsiasi è considerato bestemmia, salvo espressioni innocue:
