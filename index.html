@@ -3,19 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1722">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Sboccometro – Il misuratore di bestemmie e parolacce</title>
 <style>
   :root{
-    --bg:#140d24; --card:#211538; --card2:#2a1b49; --ink:#f6efff; --muted:#a898c8;
-    --bes:#ffcf33;   /* bestemmie */
-    --par:#35d0ff;   /* parolacce */
-    --hot:#ff4d6d; --ok:#3ddc97; --line:#ffffff14;
+    --bg:#0f1722; --card:#172233; --card2:#1e2c42; --ink:#f3f6fb; --muted:#8fa0b8;
+    --bes:#ffb938;   /* ambra: bestemmie */
+    --par:#f4635b;   /* corallo: parolacce */
+    --hot:#f4635b; --ok:#ffb938; /* palette: blu notte + ambra + corallo */ --line:#ffffff14;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   body{
     margin:0; min-height:100vh; font-family:system-ui,Segoe UI,Roboto,sans-serif;
-    color:var(--ink); background:radial-gradient(circle at 50% -10%,#3b2370 0,var(--bg) 60%) fixed;
+    color:var(--ink); background:radial-gradient(circle at 50% -10%,#1d3350 0,var(--bg) 60%) fixed;
     padding:20px 14px 48px;
   }
   .page{max-width:1180px; margin:0 auto}
@@ -54,6 +59,8 @@
   .pane[hidden]{display:none}
   .drawer #log{max-height:none}
   h1{margin:6px 0 0; font-size:clamp(1.7rem,5vw,3rem); letter-spacing:.5px}
+  h1{display:flex; align-items:center; justify-content:center; gap:.3em}
+  h1 img{width:1.5em; height:1.5em; flex:none}
   h1 .b{color:var(--bes)} h1 .p{color:var(--par)}
   .sub{color:var(--muted); margin:6px 0 0}
 
@@ -115,23 +122,23 @@
   .controls .main{grid-column:1 / -1; max-width:none; width:100%}
   .controls button{white-space:nowrap}
   .controls .add-b,.controls .add-p{display:flex; align-items:center; justify-content:center; gap:6px; padding:12px 10px}
-  .controls .add-b{background:#ffcf3322; color:var(--bes)} .controls .add-b:hover{background:#ffcf3340}
-  .controls .add-p{background:#35d0ff22; color:var(--par)} .controls .add-p:hover{background:#35d0ff40}
+  .controls .add-b{background:#ffb93822; color:var(--bes)} .controls .add-b:hover{background:#ffb93840}
+  .controls .add-p{background:#f4635b22; color:var(--par)} .controls .add-p:hover{background:#f4635b40}
   .controls .danger{padding:12px 16px; font-size:.9rem}
   @media (max-width:380px){ .controls button{padding-left:8px; padding-right:8px; font-size:.88rem} }
   button{
     font:inherit; font-weight:700; border:0; border-radius:999px; padding:11px 20px; cursor:pointer;
-    background:#3a2a60; color:var(--ink); transition:transform .1s, background .2s;
+    background:#26354d; color:var(--ink); transition:transform .1s, background .2s;
   }
-  button:hover{transform:translateY(-2px); background:#4b3880}
+  button:hover{transform:translateY(-2px); background:#31435f}
   button:focus-visible,input:focus-visible{outline:2px solid var(--par); outline-offset:2px}
   button.main{background:var(--bes); color:#2a1d00; font-size:1.15rem; padding:16px 30px}
   button.main.on{background:transparent; color:var(--ink); box-shadow:inset 0 0 0 2px var(--hot)}
   button.main.on::before{content:""; display:inline-block; width:.6em; height:.6em; border-radius:50%; background:var(--hot); margin-right:.55em; vertical-align:.05em; animation:rec 1.2s ease-in-out infinite}
   @keyframes rec{0%,100%{opacity:1; transform:scale(1)}50%{opacity:.35; transform:scale(.7)}}
-  button.danger{background:#5a1f33}
+  button.danger{background:#f4635b33}
   button.add-b{border:1px solid var(--bes)} button.add-p{border:1px solid var(--par)}
-  button.danger:hover{background:#7a2a45}
+  button.danger:hover{background:#f4635b55}
 
   /* ---------- Statistiche ---------- */
   .tiles{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
@@ -165,10 +172,10 @@
   @media (min-width:900px){ #log{max-height:340px} }
   #log li{padding:8px 10px; border-bottom:1px solid var(--line); font-size:.92rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
   #log li time{color:var(--muted); font-size:.8rem}
-  #log .tag{font-size:.65rem; font-weight:800; text-transform:uppercase; letter-spacing:1px; padding:2px 8px; border-radius:99px; color:#1a1030}
+  #log .tag{font-size:.65rem; font-weight:800; text-transform:uppercase; letter-spacing:1px; padding:2px 8px; border-radius:99px; color:#0f1722}
   #log .tag.b{background:var(--bes)} #log .tag.p{background:var(--par)}
-  #log mark{border-radius:6px; padding:0 6px; color:#fff}
-  #log mark.b{background:var(--hot)} #log mark.p{background:#1d7fa8}
+  #log mark{border-radius:6px; padding:0 6px; color:#0f1722; font-weight:700}
+  #log mark.b{background:var(--bes)} #log mark.p{background:var(--par)}
   #log li.none{color:var(--muted); display:block}
 
   /* ---------- Impostazioni ---------- */
@@ -181,18 +188,18 @@
   input[type=number]{flex:0 0 90px}
   .settings .row{margin-bottom:10px}
   .hint{color:var(--muted); font-size:.82rem; margin-top:10px; line-height:1.45}
-  #warn{display:none; background:#5a1f33; padding:12px; border-radius:12px; margin-bottom:16px}
+  #warn{display:none; background:#f4635b33; padding:12px; border-radius:12px; margin-bottom:16px}
 
   /* ---------- Effetti ---------- */
   body.flash{animation:flash .6s}
-  @keyframes flash{0%{background:#ffcf33}100%{}}
+  @keyframes flash{0%{background:#ffb938}100%{}}
   .shake{animation:shake .5s}
   @keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
   .fly{position:fixed; pointer-events:none; font-size:2rem; z-index:10; animation:fly 1.6s ease-out forwards}
   @keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)); opacity:0}}
   .scene{position:fixed; inset:0; z-index:20; pointer-events:none; overflow:hidden}
   .scene .ico{position:absolute; left:50%; top:45%; font-size:5.5rem; line-height:1; will-change:transform,opacity;
-    filter:drop-shadow(0 0 18px #ffcf33aa)}
+    filter:drop-shadow(0 0 18px #ffb938aa)}
   .scene .boom{position:absolute; left:50%; top:45%; font-size:9rem; line-height:1; transform:translate(-50%,-50%) scale(0); opacity:0}
   .scene .shard{position:absolute; left:50%; top:45%; font-size:3rem; line-height:1; will-change:transform,opacity}
   footer{color:var(--muted); font-size:.75rem; text-align:center; max-width:640px; margin:26px auto 0}
@@ -211,7 +218,7 @@
     <button class="burger" id="burger" aria-label="Apri il menu" aria-expanded="false" aria-controls="drawer">
       <span></span><span></span><span></span>
     </button>
-    <h1>🎙️ <span class="b">Sboc</span><span class="p">cometro</span></h1>
+    <h1><img src="icons/icon-192.png" alt=""><span><span class="b">Sboc</span><span class="p">cometro</span></span></h1>
     <p class="sub">Ascolta, rileva, conta: bestemmie e parolacce, con statistiche.</p>
   </header>
 
