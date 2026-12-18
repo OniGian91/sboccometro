@@ -611,7 +611,8 @@
     num.classList.remove("pop"); void num.offsetWidth; num.classList.add("pop");
     const w = $("wrap"); w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake");
     if (type === "b") {
-      playScene(hit); // il tuono parte da solo, sincronizzato con l'esplosione
+      bleep(); // subito il bip di censura, come per le parolacce
+      playScene(hit); // il tuono parte più tardi, sincronizzato con l'esplosione
       document.body.classList.remove("flash"); void document.body.offsetWidth; document.body.classList.add("flash");
       burst(num, ["⚡","😈","🔥","💸","👼","☁️"], 16);
     } else {
