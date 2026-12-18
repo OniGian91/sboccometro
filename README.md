@@ -13,6 +13,7 @@ Sboccometro è pensato per **mettere in riga gli amici troppo sboccati**, quelli
 - Statistiche: ripartizione tra le due categorie, frequenza al minuto, classifica dei termini più usati.
 - Multa simbolica configurabile per ogni bestemmia e per ogni parolaccia, con totale del "salvadanaio".
 - **Gradi** da "Santo subito" a "Divinità dell'Oltretomba", in base al punteggio (bestemmia = 2 punti, parolaccia = 1 punto).
+- **Combo**: se le rilevazioni si susseguono entro 5 secondi la serie cresce (doppietta, tris, poker, strike…) e compare un moltiplicatore fino a x10, applicato a punti e multa.
 - Storico degli eventi, salvato nel browser (`localStorage`).
 
 ## Come si usa

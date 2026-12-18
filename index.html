@@ -90,6 +90,15 @@
   .rank{margin-top:16px; font-size:1.1rem; text-align:center}
   .rank b{color:var(--ok)}
 
+  .combo{margin-top:12px; text-align:center; display:none}
+  .combo.on{display:block}
+  .combo .mult{display:inline-block; font-weight:900; font-size:1.7rem; color:var(--hot); text-shadow:0 0 14px var(--hot)}
+  .combo .mult.pop{animation:cpop .45s}
+  .combo .cname{display:block; font-size:.75rem; letter-spacing:3px; text-transform:uppercase; color:var(--muted)}
+  .combo .cbar{height:5px; border-radius:99px; background:#0004; margin:6px auto 0; max-width:240px; overflow:hidden}
+  .combo .cbar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--hot),var(--bes))}
+  @keyframes cpop{0%{transform:scale(1)}35%{transform:scale(1.6) rotate(-5deg)}100%{transform:scale(1)}}
+
   .split{margin-top:14px}
   .split-bar{display:flex; height:14px; border-radius:99px; overflow:hidden; background:#0004}
   .split-bar i{display:block; height:100%; transition:width .4s}
@@ -99,7 +108,8 @@
 
   .meter{height:12px; border-radius:99px; background:#0004; overflow:hidden; margin-top:18px}
   #level{height:100%; width:0; background:linear-gradient(90deg,var(--ok),var(--bes),var(--hot)); transition:width .06s}
-  #status{margin-top:10px; text-align:center; color:var(--muted); font-size:.9rem; min-height:1.3em}
+  #status{margin-top:10px; text-align:center; color:var(--muted); font-size:.9rem}
+  #status:empty{display:none}
 
   .controls{display:grid; grid-template-columns:1fr 1fr auto; gap:10px; margin-top:18px}
   .controls .main{grid-column:1 / -1; max-width:none; width:100%}
@@ -116,7 +126,9 @@
   button:hover{transform:translateY(-2px); background:#4b3880}
   button:focus-visible,input:focus-visible{outline:2px solid var(--par); outline-offset:2px}
   button.main{background:var(--bes); color:#2a1d00; font-size:1.15rem; padding:16px 30px}
-  button.main.on{background:var(--hot); color:#fff}
+  button.main.on{background:transparent; color:var(--ink); box-shadow:inset 0 0 0 2px var(--hot)}
+  button.main.on::before{content:""; display:inline-block; width:.6em; height:.6em; border-radius:50%; background:var(--hot); margin-right:.55em; vertical-align:.05em; animation:rec 1.2s ease-in-out infinite}
+  @keyframes rec{0%,100%{opacity:1; transform:scale(1)}50%{opacity:.35; transform:scale(.7)}}
   button.danger{background:#5a1f33}
   button.add-b{border:1px solid var(--bes)} button.add-p{border:1px solid var(--par)}
   button.danger:hover{background:#7a2a45}
@@ -141,7 +153,11 @@
   .toplist li.empty{color:var(--muted); font-style:italic}
 
   /* ---------- Frase / registro ---------- */
-  #live{min-height:3em; padding:10px 12px; background:#0003; border-radius:12px; color:var(--muted); font-style:italic; overflow-wrap:anywhere}
+  .mic-row{display:none; margin-top:18px}
+  .mic-row.on{display:block}
+  .mic-row .meter{margin-top:0}
+  .mic-row #live{margin-top:10px}
+  #live{min-height:2.6em; display:flex; align-items:center; font-size:.92rem; padding:10px 12px; background:#0003; border-radius:12px; color:var(--muted); font-style:italic; overflow-wrap:anywhere}
   .tabs{display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap}
   .tabs button{padding:6px 14px; font-size:.82rem; background:#0003}
   .tabs button.active{background:var(--ink); color:var(--bg)}
@@ -180,7 +196,13 @@
   .scene .boom{position:absolute; left:50%; top:45%; font-size:9rem; line-height:1; transform:translate(-50%,-50%) scale(0); opacity:0}
   .scene .shard{position:absolute; left:50%; top:45%; font-size:3rem; line-height:1; will-change:transform,opacity}
   footer{color:var(--muted); font-size:.75rem; text-align:center; max-width:640px; margin:26px auto 0}
-  @media (prefers-reduced-motion:reduce){ .scene,.fly{display:none} body.flash,.shake,.cnt .num.pop{animation:none} }
+  .shout{position:fixed; inset:0; z-index:30; pointer-events:none; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 4vw; overflow:hidden}
+  .shout .word{font-weight:900; text-transform:uppercase; line-height:1; max-width:100%; overflow-wrap:anywhere; font-size:clamp(3rem,17vw,12rem);
+    color:var(--par); -webkit-text-stroke:2px #000; text-shadow:0 0 30px currentColor,0 6px 0 #0008; animation:shout 1.5s ease-out forwards}
+  .shout.b .word{color:var(--bes)}
+  .shout .xm{margin-top:1vh; font-weight:900; font-size:clamp(2rem,9vw,6rem); color:var(--hot); -webkit-text-stroke:1.5px #000; animation:shout 1.5s ease-out forwards}
+  @keyframes shout{0%{transform:scale(.2) rotate(-6deg); opacity:0}12%{transform:scale(1.15) rotate(2deg); opacity:1}25%{transform:scale(1) rotate(0)}75%{transform:scale(1.04); opacity:1}100%{transform:scale(1.5); opacity:0}}
+  @media (prefers-reduced-motion:reduce){ .scene,.fly,.shout{display:none} body.flash,.shake,.cnt .num.pop{animation:none} }
 </style>
 </head>
 <body>
@@ -212,8 +234,6 @@
           </div>
         </div>
 
-        <div class="rank" id="rank"></div>
-
         <div class="split">
           <div class="split-bar" role="img" id="splitBar" aria-label="Ripartizione tra bestemmie e parolacce">
             <i class="sb" id="sB" style="width:0"></i><i class="sp" id="sP" style="width:0"></i>
@@ -224,8 +244,19 @@
           </div>
         </div>
 
-        <div class="meter"><div id="level"></div></div>
-        <div id="status" role="status">Premi il pulsante per iniziare l'ascolto.</div>
+        <div class="rank" id="rank"></div>
+
+        <div class="combo" id="combo" aria-live="polite">
+          <span class="mult" id="comboMult">x2</span>
+          <span class="cname" id="comboName"></span>
+          <div class="cbar"><i id="comboBar"></i></div>
+        </div>
+
+        <div class="mic-row" id="micRow">
+          <div class="meter"><div id="level"></div></div>
+          <div id="live" aria-label="Ultima frase captata" title="Ultima frase captata">…</div>
+        </div>
+        <div id="status" role="status"></div>
 
         <div class="controls">
           <button class="main" id="toggle">🎤 Avvia ascolto</button>
@@ -233,11 +264,6 @@
           <button class="add-p" id="plusP">➕ Parolaccia</button>
           <button class="danger" id="reset">Azzera</button>
         </div>
-      </section>
-
-      <section class="card order-3">
-        <h2>🗣️ Ultima frase captata</h2>
-        <div id="live">…</div>
       </section>
 
     </div>
@@ -293,7 +319,7 @@
       <div class="hint">
         <b>Bestemmia</b>: un termine sacro vicino a un epiteto offensivo (in qualsiasi ordine, a distanza di massimo 2 parole).
         <b>Parolaccia</b>: una singola espressione volgare. Una bestemmia non viene contata anche come parolaccia.
-        Il grado si calcola sul punteggio: bestemmia = 2 punti, parolaccia = 1 punto.
+        Il grado si calcola sul punteggio: bestemmia = 2 punti, parolaccia = 1 punto. <b>Combo</b>: se una rilevazione segue la precedente entro 5 secondi la serie cresce e il moltiplicatore (fino a x10) si applica a punti e multa di quella rilevazione.
       </div>
     </div>
   </aside>
@@ -361,12 +387,13 @@
     log: (old.log || []).map(e => ({...e, type: "b"}))
   } : {});
   let bes = store.bes || 0, par = store.par || 0;
+  let bonusScore = store.bonusScore || 0, bonusEur = store.bonusEur || 0; // extra dovuto ai moltiplicatori
   let feeB = store.feeB ?? 1, feeP = store.feeP ?? 0.5;
   let log = store.log || [];
   let freq = store.freq || {b: {}, p: {}};
   let filter = "all";
   $("feeB").value = feeB; $("feeP").value = feeP;
-  const save = () => localStorage.setItem(KEY, JSON.stringify({bes, par, feeB, feeP, freq, log: log.slice(0, 100)}));
+  const save = () => localStorage.setItem(KEY, JSON.stringify({bes, par, bonusScore, bonusEur, feeB, feeP, freq, log: log.slice(0, 100)}));
 
   const RANKS = [
     [0, "😇", "Santo subito"], [1, "🙂", "Chierichetto pentito"], [2, "😌", "Boy scout in libera uscita"],
@@ -397,12 +424,12 @@
   }
 
   function render() {
-    const total = bes + par, score = bes * 2 + par;
+    const total = bes + par, score = bes * 2 + par + bonusScore;
     $("cB").textContent = bes; $("cP").textContent = par; $("total").textContent = total;
     let r = RANKS[0]; for (const x of RANKS) if (score >= x[0]) r = x;
     $("halo").textContent = r[1];
     $("rank").innerHTML = "Grado: <b>" + r[2] + "</b>";
-    $("jar").textContent = eur(bes * feeB + par * feeP);
+    $("jar").textContent = eur(bes * feeB + par * feeP + bonusEur);
     const mins = Math.max(elapsedMs() / 60000, 1 / 6);
     $("rate").textContent = elapsedMs() ? dec(total / mins) : "0";
     $("elapsed").textContent = fmt(elapsedMs());
@@ -424,7 +451,7 @@
       const tag = document.createElement("span"); tag.className = "tag " + e.type;
       tag.textContent = e.type === "b" ? "Bestemmia" : "Parolaccia";
       const t = document.createElement("time"); t.textContent = e.time;
-      const m = document.createElement("mark"); m.className = e.type; m.textContent = e.hit;
+      const m = document.createElement("mark"); m.className = e.type; m.textContent = e.hit + (e.mult > 1 ? " ×" + e.mult : "");
       li.append(tag, t, m); ul.appendChild(li);
     }
   }
@@ -533,6 +560,18 @@
     }
   }
 
+  // Testo a tutto schermo con la parola rilevata (ed eventuale moltiplicatore).
+  let shoutEl = null, shoutTimer = 0;
+  function shout(type, hit, mult) {
+    if (shoutEl) shoutEl.remove();
+    clearTimeout(shoutTimer);
+    const el = document.createElement("div"); el.className = "shout " + type; el.setAttribute("aria-hidden", "true");
+    const w = document.createElement("div"); w.className = "word"; w.textContent = hit; el.appendChild(w);
+    if (mult > 1) { const x = document.createElement("div"); x.className = "xm"; x.textContent = "COMBO x" + mult; el.appendChild(x); }
+    document.body.appendChild(el); shoutEl = el;
+    shoutTimer = setTimeout(() => { el.remove(); if (shoutEl === el) shoutEl = null; }, 1500);
+  }
+
   function fx(type, hit) {
     const num = $(type === "b" ? "cB" : "cP");
     num.classList.remove("pop"); void num.offsetWidth; num.classList.add("pop");
@@ -547,11 +586,38 @@
     }
   }
 
+  // ---------- Combo ----------
+  const COMBO_MS = 5000, MAX_MULT = 10;
+  const COMBO_NAMES = ["", "", "Doppietta", "Tris", "Poker", "Scala reale", "Strike!", "Strike!!", "Strike!!!", "Delirio", "Apocalisse"];
+  let streak = 0, lastHit = 0, comboTimer = 0;
+  function showCombo(mult) {
+    const c = $("combo"), m = $("comboMult"), bar = $("comboBar");
+    clearTimeout(comboTimer);
+    if (mult < 2) { c.classList.remove("on"); return; }
+    c.classList.add("on");
+    m.textContent = "x" + mult; $("comboName").textContent = COMBO_NAMES[mult] || "";
+    m.classList.remove("pop"); void m.offsetWidth; m.classList.add("pop");
+    bar.style.transition = "none"; bar.style.width = "100%"; void bar.offsetWidth;
+    bar.style.transition = "width " + COMBO_MS + "ms linear"; bar.style.width = "0";
+    comboTimer = setTimeout(() => { streak = 0; c.classList.remove("on"); }, COMBO_MS);
+  }
+
   function addHit(type, hit, manual) {
+    let mult = 1, bs = 0, be = 0;
     if (type === "b") bes++; else par++;
-    if (!manual) freq[type][hit] = (freq[type][hit] || 0) + 1;
-    log.unshift({type, hit, time: new Date().toLocaleTimeString("it-IT")});
+    if (!manual) {
+      const now = Date.now();
+      streak = now - lastHit <= COMBO_MS ? streak + 1 : 1;
+      lastHit = now;
+      mult = Math.min(streak, MAX_MULT);
+      bs = (type === "b" ? 2 : 1) * (mult - 1); be = (type === "b" ? feeB : feeP) * (mult - 1);
+      bonusScore += bs; bonusEur += be;
+      freq[type][hit] = (freq[type][hit] || 0) + 1;
+      showCombo(mult);
+    }
+    log.unshift({type, hit, mult, bs, be, auto: !manual, ts: Date.now(), time: new Date().toLocaleTimeString("it-IT")});
     save(); renderAll(); fx(type, hit);
+    if (!manual) shout(type, hit, mult);
   }
 
   // ---------- Riconoscimento vocale ----------
@@ -559,35 +625,73 @@
   if (!SR) $("warn").style.display = "block";
 
   let rec = null, listening = false, startedAt = 0, accumulated = 0, counted = {}, seen = {};
+  const DUP_MS = 3000, SETTLE_MS = 600, COOL_MS = 1500;
+  let sess = 0;
+  const pending = {}, timers = {};
+  let recentHits = [];
+  const stemOf = hit => hit.split(" ").map(w => w.slice(0, 4)).sort().join(" ");
+
+  // Conta le rilevazioni di un risultato (le stesse parole già contate in risultati recenti non si ricontano).
+  function flush(key) {
+    clearTimeout(timers[key]); delete timers[key];
+    const hits = pending[key]; if (!hits) return;
+    const now = Date.now();
+    for (const k in seen) if (now - seen[k].t > 120000) { delete seen[k]; delete counted[k]; }
+    if (!counted[key]) {
+      const c0 = {b: 0, p: 0};
+      for (const k in seen) {
+        if (now - seen[k].t > DUP_MS) continue;
+        c0.b = Math.max(c0.b, Math.min(counted[k].b, overlap(hits.bes, seen[k].bes)));
+        c0.p = Math.max(c0.p, Math.min(counted[k].p, overlap(hits.par, seen[k].par)));
+      }
+      counted[key] = c0;
+    }
+    seen[key] = {t: now, bes: hits.bes, par: hits.par};
+    const c = counted[key];
+    for (let k = c.b; k < hits.bes.length; k++) addSpoken("b", hits.bes[k], key);
+    for (let k = c.p; k < hits.par.length; k++) addSpoken("p", hits.par[k], key);
+    c.b = Math.max(c.b, hits.bes.length); c.p = Math.max(c.p, hits.par.length);
+  }
+
+  // Rete di sicurezza: la stessa parola (o una sua variante) già contata da un altro risultato
+  // nell'ultimo istante non si conta; una bestemmia ritira la parolaccia già contata che ne fa parte.
+  function addSpoken(type, hit, key) {
+    const now = Date.now(), stem = stemOf(hit);
+    recentHits = recentHits.filter(r => now - r.t < COOL_MS);
+    if (recentHits.some(r => r.type === type && r.stem === stem && r.key !== key)) return;
+    recentHits.push({type, stem, key, t: now});
+    if (type === "b") {
+      const words = hit.split(" ");
+      const idx = log.findIndex(e => e.type === "p" && e.auto && now - e.ts < 4000 &&
+        words.some(w => w === e.hit || w.slice(0, 4) === e.hit.slice(0, 4)));
+      if (idx >= 0) {
+        const e = log.splice(idx, 1)[0];
+        par = Math.max(0, par - 1); bonusScore -= e.bs || 0; bonusEur -= e.be || 0;
+        if (freq.p[e.hit] && --freq.p[e.hit] <= 0) delete freq.p[e.hit];
+      }
+    }
+    addHit(type, hit);
+  }
+  const overlap = (a, b) => { // quante voci di a compaiono anche in b (come multiinsieme)
+    const m = {}; for (const x of b) m[x] = (m[x] || 0) + 1;
+    let n = 0; for (const x of a) if (m[x] > 0) { m[x]--; n++; }
+    return n;
+  };
   const elapsedMs = () => accumulated + (listening ? Date.now() - startedAt : 0);
 
   function setupRec() {
     rec = new SR();
     rec.lang = "it-IT"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-    rec.onstart = () => { counted = {}; seen = {}; };
+    rec.onstart = () => { sess++; }; // le chiavi includono la sessione: la memoria dei conteggi NON si azzera al riavvio
     rec.onresult = ev => {
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const text = ev.results[i][0].transcript;
+        const r = ev.results[i], text = r[0].transcript, key = sess + ":" + i;
         $("live").textContent = text;
-        const hits = detect(text);
-        const now = Date.now(), norm = normalize(text).join(" ");
-        // Il motore a volte ripropone lo stesso testo come nuovo risultato (duplicato, cumulativo o ri-segmentato):
-        // un risultato nuovo che coincide con uno appena arrivato eredita i suoi conteggi, senza ricontare.
-        if (!counted[i]) {
-          const c0 = {b: 0, p: 0};
-          if (norm) for (const k in seen) {
-            if (now - seen[k].t > 2500) continue;
-            if (seen[k].norm.includes(norm) || norm.includes(seen[k].norm)) {
-              c0.b = Math.max(c0.b, counted[k].b); c0.p = Math.max(c0.p, counted[k].p);
-            }
-          }
-          counted[i] = c0;
-        }
-        seen[i] = {norm, t: now};
-        const c = counted[i];
-        for (let k = c.b; k < hits.bes.length; k++) addHit("b", hits.bes[k]);
-        for (let k = c.p; k < hits.par.length; k++) addHit("p", hits.par[k]);
-        c.b = Math.max(c.b, hits.bes.length); c.p = Math.max(c.p, hits.par.length);
+        pending[key] = detect(text);
+        // Le rilevazioni provvisorie cambiano spesso (parola corretta, parola che diventa bestemmia):
+        // si conta dopo un breve assestamento, o subito se il risultato è definitivo.
+        if (r.isFinal) flush(key);
+        else if (!timers[key]) timers[key] = setTimeout(() => flush(key), SETTLE_MS);
       }
     };
     rec.onerror = e => {
@@ -630,16 +734,18 @@
     if (!rec) setupRec();
     listening = true; startedAt = Date.now();
     try { rec.start(); } catch {}
-    $("toggle").textContent = "⏹️ Ferma ascolto"; $("toggle").classList.add("on");
-    $("status").textContent = "🎧 In ascolto… parla pure (con moderazione).";
+    $("toggle").textContent = "Ferma ascolto"; $("toggle").classList.add("on");
+    $("live").textContent = "…"; $("micRow").classList.add("on");
+    $("status").textContent = "";
   }
   function stop() {
     if (listening) accumulated += Date.now() - startedAt;
     listening = false;
+    Object.keys(timers).forEach(flush);
     try { rec && rec.stop(); } catch {}
-    stopMeter();
+    stopMeter(); $("micRow").classList.remove("on");
     $("toggle").textContent = "🎤 Avvia ascolto"; $("toggle").classList.remove("on");
-    if (!$("status").textContent.startsWith("⛔")) $("status").textContent = "Ascolto fermato.";
+    if (!$("status").textContent.startsWith("⛔")) $("status").textContent = "";
   }
 
   // ---------- UI ----------
@@ -648,7 +754,7 @@
   $("plusP").onclick = () => addHit("p", "(aggiunta manuale)", true);
   $("reset").onclick = () => {
     if (!confirm("Azzerare contatori, statistiche e registro?")) return;
-    bes = 0; par = 0; log = []; freq = {b: {}, p: {}};
+    bes = 0; par = 0; bonusScore = 0; bonusEur = 0; streak = 0; showCombo(0); log = []; freq = {b: {}, p: {}};
     accumulated = 0; startedAt = Date.now(); save(); renderAll();
   };
   $("feeB").oninput = e => { feeB = parseFloat(e.target.value) || 0; save(); render(); };
