@@ -243,7 +243,7 @@
             <div class="lab">bestemmie</div>
           </div>
           <div class="cnt p">
-            <div class="ico">🤬</div>
+            <div class="ico" id="haloP">🙊</div>
             <div class="num" id="cP">0</div>
             <div class="lab">parolacce</div>
           </div>
@@ -449,15 +449,45 @@
   $("feeB").value = feeB; $("feeP").value = feeP;
   const save = () => localStorage.setItem(KEY, JSON.stringify({bes, par, bonusScore, bonusEur, feeB, feeP, freq, log: log.slice(0, 100)}));
 
-  const RANKS = [
-    [0, "😇", "Santo subito"], [1, "🙂", "Chierichetto pentito"], [2, "😌", "Boy scout in libera uscita"],
-    [3, "😬", "Peccatore occasionale"], [5, "🤭", "Lingua che scappa"], [8, "😏", "Scaricatore di porto"],
-    [12, "😤", "Fumantino di quartiere"], [16, "🧨", "Miccia corta"], [20, "😈", "Dannato recidivo"],
-    [26, "🔥", "Tizzone d'Inferno"], [33, "👹", "Demone certificato"], [42, "🌶️", "Peperoncino umano"],
-    [52, "⚡", "Fulmine di Giove"], [64, "☄️", "Nemico pubblico del Paradiso"], [78, "🧛", "Conte dei Dannati"],
-    [95, "🐉", "Drago sputafuoco"], [115, "🌋", "Leggenda dell'Inferno"], [140, "👑", "Re degli Inferi"],
-    [175, "🪐", "Cataclisma cosmico"], [220, "♾️", "Divinità dell'Oltretomba"]
-  ];
+  // ---------- Gradi e icone ----------
+  // Icone dei due contatori: cambiano man mano che il rispettivo conteggio sale.
+  const ICONS_B = [[0,"😇"],[1,"😏"],[3,"😈"],[6,"👿"],[10,"🔥"],[16,"👹"],[25,"💀"],[40,"🌋"],[60,"☄️"],[90,"👑"]];
+  const ICONS_P = [[0,"🙊"],[1,"🤭"],[3,"🤬"],[6,"😡"],[10,"🧨"],[16,"💣"],[25,"🌶️"],[40,"🦨"],[60,"☢️"],[90,"🌪️"]];
+  const pick = (table, n) => { let r = table[0]; for (const x of table) if (n >= x[0]) r = x; return r; };
+
+  // Gradi di partenza (pochi punti), uguali per tutti.
+  const RANKS_LOW = [[0,"Santo subito"],[1,"Chierichetto pentito"],[2,"Boy scout in libera uscita"]];
+  // Gradi per punteggio, secondo il profilo: più bestemmie, più parolacce, oppure equilibrato.
+  const RANKS_B = [[3,"Apprendista bestemmiatore"],[6,"Chierichetto eretico"],[10,"Bestemmiatore seriale"],[16,"Flagello dei santi"],[24,"Terrore del Paradiso"],[34,"Eretico professionista"],[50,"Sommo blasfemo"],[75,"Anticristo in persona"],[110,"Divinità della bestemmia"],[160,"Imperatore della blasfemia"]];
+  const RANKS_P = [[3,"Linguaccia"],[6,"Bocca larga"],[10,"Scaricatore di porto"],[16,"Sporco sboccato"],[24,"Fogna parlante"],[34,"Camionista incallito"],[50,"Sommo sboccato"],[75,"Re del turpiloquio"],[110,"Divinità della parolaccia"],[160,"Imperatore del turpiloquio"]];
+  const RANKS_M = [[3,"Peccatore e sboccato"],[6,"Lingua biforcuta"],[10,"Doppio peccatore"],[16,"Maledetto completo"],[24,"Dannato a tutto tondo"],[34,"Demone poliglotta"],[50,"Mostro della volgarità"],[75,"Sovrano dei dannati"],[110,"Divinità dello sboccamento"],[160,"Cataclisma verbale"]];
+  // Devozione verso la propria espressione preferita, in base a quante volte la dice.
+  const DEVOTION = [[3,"Simpatizzante"],[5,"Appassionato"],[8,"Fan"],[12,"Fanatico"],[18,"Devoto"],[26,"Adoratore"],[40,"Sommo sacerdote"]];
+
+  // Preposizione articolata davanti all'espressione ("del porco dio", "della merda", "dello stronzo").
+  function articleFor(term) {
+    const w = term.split(" ")[0];
+    if (/^[aeiou]/.test(w)) return "dell'";
+    if (/(ate|ghe|che|oie|ane|ole|erde|ette)$/.test(w)) return "delle ";
+    if (/a$/.test(w)) return "della ";
+    if (/i$/.test(w)) return "dei ";
+    if (/^(s[^aeiou]|z|gn|ps|x)/.test(w)) return "dello ";
+    return "del ";
+  }
+  function rankFor(b, p, score) {
+    // Espressione più ripetuta (conta solo quella detta a voce, non i conteggi manuali).
+    const all = {};
+    for (const t of ["b", "p"]) for (const k in freq[t]) all[k] = (all[k] || 0) + freq[t][k];
+    const total = Object.values(all).reduce((x, y) => x + y, 0);
+    const top = Object.entries(all).sort((x, y) => y[1] - x[1])[0];
+    if (top && top[1] >= 3 && top[1] / total >= 0.4) {
+      const dev = pick(DEVOTION, top[1])[1];
+      return dev + " " + articleFor(top[0]) + top[0].charAt(0).toUpperCase() + top[0].slice(1);
+    }
+    if (score < 3) return pick(RANKS_LOW, score)[1];
+    const ladder = b > p * 1.3 ? RANKS_B : p > b * 1.3 ? RANKS_P : RANKS_M;
+    return pick(ladder, score)[1];
+  }
 
   const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   const eur = n => n.toFixed(2).replace(".", ",") + " €";
@@ -480,9 +510,10 @@
   function render() {
     const total = bes + par, score = bes * 2 + par + bonusScore;
     $("cB").textContent = bes; $("cP").textContent = par; $("total").textContent = total;
-    let r = RANKS[0]; for (const x of RANKS) if (score >= x[0]) r = x;
-    $("halo").textContent = r[1];
-    $("rank").innerHTML = "Grado: <b>" + r[2] + "</b>";
+    $("halo").textContent = pick(ICONS_B, bes)[1];
+    $("haloP").textContent = pick(ICONS_P, par)[1];
+    $("rank").innerHTML = "Grado: <b></b>";
+    $("rank").firstElementChild.textContent = rankFor(bes, par, score);
     $("jar").textContent = eur(bes * feeB + par * feeP + bonusEur);
     const mins = Math.max(elapsedMs() / 60000, 1 / 6);
     $("rate").textContent = elapsedMs() ? dec(total / mins) : "0";
