@@ -220,6 +220,8 @@
   }
   input[type=number]{flex:0 0 90px}
   .settings .row{margin-bottom:10px}
+  .row input[type=range]{flex:1; min-width:0; accent-color:var(--bes)}
+  .row output{min-width:2.8ch; text-align:right; font-variant-numeric:tabular-nums; color:var(--muted)}
   .hint{color:var(--muted); font-size:.82rem; margin-top:10px; line-height:1.45}
   #warn{display:none; background:#f4635b33; padding:12px; border-radius:12px; margin-bottom:16px}
 
@@ -448,7 +450,9 @@
     <div class="pane settings" id="pane-settings" hidden>
       <div class="row"><label for="feeB">Multa per bestemmia (€)</label><input type="number" id="feeB" min="0" step="0.5" value="1"></div>
       <div class="row"><label for="feeP">Multa per parolaccia (€)</label><input type="number" id="feeP" min="0" step="0.5" value="0.5"></div>
+      <div class="row"><label for="gain">Sensibilità microfono</label><input type="range" id="gain" min="1" max="8" step="0.5" value="3"><output id="gainV">3×</output></div>
       <div class="hint">
+        <b>Sensibilità</b>: amplifica la voce prima del riconoscimento, utile se parli piano (1× = spenta). Si applica meglio riavviando l'ascolto, e funziona solo nei browser che accettano un audio personalizzato; negli altri il riconoscimento usa il microfono normale.<br><br>
         <b>Bestemmia</b>: un termine sacro vicino a un epiteto offensivo (in qualsiasi ordine, a distanza di massimo 2 parole).
         <b>Parolaccia</b>: una singola espressione volgare. Una bestemmia non viene contata anche come parolaccia.
         Il grado si calcola sul punteggio: bestemmia = 2 punti, parolaccia = 1 punto. <b>Combo</b>: se una rilevazione segue la precedente entro 5 secondi la serie cresce e il moltiplicatore (fino a x10) si applica a punti e multa di quella rilevazione.
@@ -589,6 +593,7 @@
   let bes = store.bes || 0, par = store.par || 0;
   let bonusScore = store.bonusScore || 0, bonusEur = store.bonusEur || 0; // extra dovuto ai moltiplicatori
   let feeB = store.feeB ?? 1, feeP = store.feeP ?? 0.5;
+  let micGain = store.micGain ?? 3; // amplificazione del microfono prima del riconoscimento
   let log = store.log || [];
   let timeline = store.timeline || []; // [{ts, t:"b"|"p", s:punteggio, r:grado}] per i grafici nel tempo
   let xpOpen = false;
@@ -597,7 +602,8 @@
   let freq = store.freq || {b: {}, p: {}};
   let filter = "all";
   $("feeB").value = feeB; $("feeP").value = feeP;
-  const save = () => localStorage.setItem(KEY, JSON.stringify({bes, par, bonusScore, bonusEur, feeB, feeP, freq, log: log.slice(0, 100), timeline: timeline.slice(-800)}));
+  $("gain").value = micGain; $("gainV").textContent = micGain + "×";
+  const save = () => localStorage.setItem(KEY, JSON.stringify({bes, par, bonusScore, bonusEur, feeB, feeP, micGain, freq, log: log.slice(0, 100), timeline: timeline.slice(-800)}));
 
   // ---------- Gradi e icone ----------
   // Icone dei due contatori: cambiano man mano che il rispettivo conteggio sale.
@@ -1162,28 +1168,49 @@
       }
     };
     // Il browser chiude la sessione dopo un po': la riavviamo finché siamo in ascolto.
-    rec.onend = () => { if (listening) { try { rec.start(); } catch {} } };
+    rec.onend = () => { if (listening) startRec(); };
   }
 
   // ---------- Livello microfono ----------
-  let stream, analyser, raf;
+  let stream, analyser, raf, gainNode, boostTrack = null, quietSince = 0;
+  const QUIET = "🔈 Volume molto basso: avvicinati al microfono o alza la sensibilità nel menu.";
+  // Avvia il riconoscimento. Se il browser accetta una traccia audio personalizzata (start(track)) gli passiamo
+  // il microfono amplificato; altrimenti (o in caso di errore) usa il microfono normale.
+  function startRec() {
+    if (boostTrack) { try { rec.start(boostTrack); return; } catch (err) { if (err && err.name === "InvalidStateError") return; } }
+    try { rec.start(); } catch {}
+  }
   async function startMeter() {
-    stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const wanted = {echoCancellation: true, noiseSuppression: true, autoGainControl: true};
+    try { stream = await navigator.mediaDevices.getUserMedia({audio: wanted}); }
+    catch (err) { if (err && err.name === "NotAllowedError") throw err; stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
     const a = audio();
     const src = a.createMediaStreamSource(stream);
-    analyser = a.createAnalyser(); analyser.fftSize = 512; src.connect(analyser);
+    gainNode = a.createGain(); gainNode.gain.value = micGain;
+    const comp = a.createDynamicsCompressor(); // evita distorsioni quando l'audio amplificato è forte
+    comp.threshold.value = -24; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.25;
+    src.connect(gainNode); gainNode.connect(comp);
+    analyser = a.createAnalyser(); analyser.fftSize = 512; comp.connect(analyser);
+    boostTrack = null;
+    if (micGain > 1) { const dest = a.createMediaStreamDestination(); comp.connect(dest); boostTrack = dest.stream.getAudioTracks()[0] || null; }
     const buf = new Uint8Array(analyser.fftSize);
+    quietSince = Date.now(); let loud = 0;
     const tick = () => {
       analyser.getByteTimeDomainData(buf);
       let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
       $("level").style.width = Math.min(100, peak / 64 * 100) + "%";
+      // Avviso se per qualche secondo il segnale resta quasi muto.
+      const now = Date.now();
+      if (peak > 6) { loud = now; if ($("status").textContent === QUIET) $("status").textContent = ""; }
+      else if (listening && now - Math.max(loud, quietSince) > 8000 && !$("status").textContent) $("status").textContent = QUIET;
       raf = requestAnimationFrame(tick);
     };
     tick();
   }
   function stopMeter() {
     cancelAnimationFrame(raf); $("level").style.width = "0";
-    stream && stream.getTracks().forEach(t => t.stop()); stream = null;
+    stream && stream.getTracks().forEach(t => t.stop()); stream = null; boostTrack = null; gainNode = null;
+    if ($("status").textContent === QUIET) $("status").textContent = "";
   }
 
   $("moreBtn").addEventListener("click", () => {
@@ -1197,7 +1224,7 @@
     catch { $("status").textContent = "⛔ Impossibile accedere al microfono."; return; }
     if (!rec) setupRec();
     listening = true; startedAt = Date.now();
-    try { rec.start(); } catch {}
+    startRec();
     $("toggle").textContent = "Ferma ascolto"; $("toggle").classList.add("on");
     $("live").textContent = "…"; $("micRow").classList.add("on");
     $("status").textContent = "";
@@ -1220,6 +1247,10 @@
     if (!confirm("Azzerare contatori, statistiche e registro?")) return;
     bes = 0; par = 0; bonusScore = 0; bonusEur = 0; streak = 0; showCombo(0); log = []; timeline = []; freq = {b: {}, p: {}};
     accumulated = 0; startedAt = Date.now(); save(); renderAll();
+  };
+  $("gain").oninput = e => {
+    micGain = parseFloat(e.target.value) || 1; $("gainV").textContent = micGain + "×";
+    if (gainNode) gainNode.gain.value = micGain; save();
   };
   $("feeB").oninput = e => { feeB = parseFloat(e.target.value) || 0; save(); render(); };
   $("feeP").oninput = e => { feeP = parseFloat(e.target.value) || 0; save(); render(); };
