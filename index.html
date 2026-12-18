@@ -360,7 +360,7 @@
   // "dio" seguito da una parola qualsiasi è considerato bestemmia, salvo espressioni innocue:
   // parola seguente neutra (articoli, pronomi, benedizioni...) oppure parola precedente tipo "grazie a", "mio", "amor di".
   const ANY_AFTER = new Set(["dio"]);
-  const BENIGN_NEXT = new Set("mio e ed o ma se che chi ci ti vi mi lo la li le gli il un una uno non no si ha ho hai e sa sia sei era fu a di da in con per su tra fra al del dal nel sul alla della dalla nella come cosa quando dove perche pero anche solo ora poi qui li la questo quella quello benedica benedetto benedetta benedica benedicano salvi salvate perdoni perdona aiuti aiuta voglia vuole volendo volesse protegga proteggi illumini ama amava esiste c ce abbia abbi mandi manda ti".split(" "));
+  const BENIGN_NEXT = new Set("mio e ed o ma se che chi ci ti vi mi lo la li le gli il un una uno non no si ha ho hai e sa sia sei era fu a di da in con per su tra fra al del dal nel sul alla della dalla nella come cosa quando dove perche pero anche solo ora poi qui li la questo quella quello benedica benedetto benedetta benedica benedicano salvi salvate perdoni perdona aiuti aiuta voglia vuole volendo volesse protegga proteggi illumini ama amava esiste c ce abbia abbi mandi manda ti santo santa santi".split(" "));
   const EXEMPT_PREV = new Set("mio a di in da per con su se grazie amor amore gloria lode oh ah eh ringraziando ringrazio ringraziare credo credi crede il un lo del dal nel quel questo ogni nostro vostro tuo suo loro altro unico vero solo".split(" "));
 
   // Il browser può censurare le parolacce con asterischi (es. "m****"): le ricostruiamo da iniziale e lunghezza.
