@@ -134,12 +134,22 @@
   .controls .add-b{background:#ffb93822; color:var(--bes)} .controls .add-b:hover{background:#ffb93840}
   .controls .add-p{background:#f4635b22; color:var(--par)} .controls .add-p:hover{background:#f4635b40}
   .controls .danger{padding:12px 16px; font-size:.9rem}
+  /* Desktop: i pulsanti manuali sono sempre visibili e il contenitore non crea riquadri. */
   .controls .more{display:none}
-  /* Su mobile i pulsanti manuali e "Azzera" sono nascosti finché non si apre il pannello. */
+  .extra-wrap,.extra-inner,.extra-grid{display:contents}
+  /* Mobile: sezione a scomparsa, che si espande con un'animazione. */
   @media (max-width:899px){
-    .controls .more{display:block; grid-column:1 / -1; background:transparent; box-shadow:inset 0 0 0 1px var(--line); color:var(--muted); font-size:.85rem; padding:9px 14px}
-    .controls .extra{display:none}
-    .controls.open .extra{display:flex; align-items:center; justify-content:center}
+    .controls .more{display:flex; align-items:center; justify-content:space-between; grid-column:1 / -1; width:100%;
+      background:transparent; box-shadow:none; border-radius:12px; border-bottom:1px solid var(--line); color:var(--muted); font-size:.88rem; padding:10px 6px}
+    .controls .more:hover{transform:none; background:#ffffff08}
+    .controls .more .chev{font-style:normal; font-size:1.1rem; transition:transform .35s ease}
+    .controls .more[aria-expanded="true"] .chev{transform:rotate(180deg)}
+    .extra-wrap{display:grid; grid-column:1 / -1; grid-template-rows:0fr; transition:grid-template-rows .38s ease, opacity .3s ease; opacity:0; visibility:hidden}
+    .extra-wrap.open{grid-template-rows:1fr; opacity:1; visibility:visible}
+    .extra-wrap:not(.open){transition:grid-template-rows .38s ease, opacity .3s ease, visibility 0s .38s}
+    .extra-inner{display:block; overflow:hidden; min-height:0}
+    .extra-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; padding-top:10px}
+    .extra-grid .danger{grid-column:1 / -1}
   }
   @media (max-width:480px){
     .controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px}
@@ -310,10 +320,12 @@
 
         <div class="controls">
           <button class="main" id="toggle">🎤 Avvia ascolto</button>
-          <button class="more" id="moreBtn" aria-expanded="false">⚙️ Aggiunta manuale e azzera</button>
-          <button class="add-b extra" id="plusB">➕ Bestemmia</button>
-          <button class="add-p extra" id="plusP">➕ Parolaccia</button>
-          <button class="danger extra" id="reset">Azzera</button>
+          <button class="more" id="moreBtn" aria-expanded="false"><span>⚙️ Aggiunta manuale e azzera</span><i class="chev" aria-hidden="true">▾</i></button>
+          <div class="extra-wrap" id="extraWrap"><div class="extra-inner"><div class="extra-grid">
+            <button class="add-b" id="plusB">➕ Bestemmia</button>
+            <button class="add-p" id="plusP">➕ Parolaccia</button>
+            <button class="danger" id="reset">Azzera</button>
+          </div></div></div>
         </div>
       </section>
 
@@ -392,7 +404,7 @@
   const TERMS = words("cbepb pnar znvnyr obvn ynqeb onfgneqb onfgneqn fpuvsbfb zreqn fgebamb irezr vasnzr gebvn chggnan yhevqb nffnffvab vzcrfgngb cbepn znvnyn ynqen fpuvsbfn yhevqn vzcrfgngn nffnffvan inppn pntan mbppbyn fgebamn znyrqrggn pbeahgb pbeahgn sbgghgb sbgghgn orfgvn pntanppvn fcbepb fcbepn");
   const SACRED = new Set(["dio","madonna","cristo","gesu","gesucristo","maria","padreterno","signore","santo","santa","ostia","iddio","domineddio","madonnina","crocifisso","gesummaria","vergine"]);
   // Parolacce: contano anche da sole.
-  const SWEAR = words("pnmmb pnmmv zreqn zreqr fgebamb fgebamn fgebamv fgebamr zvapuvn inssnaphyb snaphyb pbtyvbar pbtyvbav chggnan chggnar gebvn gebvr onfgneqb onfgneqn pheb svtn svpn sbggvgv pnmmngn pnmmngr fgebamngn fgebamngr chggnangn zvtabggn mbppbyn ebzcvpbtyvbav vapnmmngb vapnmmngn fpnmmb pnmmbar pnmmbav pnmmneb pnmmnev pnmmrggb vapnmmner vapnmmnefv vapnmmb vapnmmngv vapnmmngr zreqngn zreqngr zreqbfb zreqbfn zreqbar fgebambar fgebamrggb zvapuvngn zvapuvngr zvapuvr zvapuvbar zvapuvbav chggnangr chggnanppvn chggnavrer gebvbar onfgneqv onfgneqr onfgneqbar pbtyvbangn pbtyvbangr pbtyvbanppvb pbtyvbanmmb ebzcvpnmmb ebzcvcnyyr fpnffnpnmmb fpnffnpnmmv nssnaphyb vaphyner vaphyngn vaphyngb vaphyngv phyb phyv phybar phyrggb svtur svpur svtbar fobeen fobeengn fobeener fobeebar cbzcvab cbzcvav cbzcvanen zvtabggr mbppbyr mbppbybar onyqenppn onyqenppur ontnfpvn ontnfpr pntngn pntngr pntner pnpner pnpngn fpbcngn sbggrer sbgghgn sbgghgb sbgghgv sbggv fsbggrer fgenpnmmb fgenpnmmv fgensbggragr pnmmhgb fgvpnmmv gvpnmmv bfgerturgn zbegnppv pbeahgb pbeahgn pbeahgv pbeahgr");
+  const SWEAR = words("pnmmb pnmmv zreqn zreqr fgebamb fgebamn fgebamv fgebamr zvapuvn inssnaphyb snaphyb pbtyvbar pbtyvbav chggnan chggnar gebvn gebvr onfgneqb onfgneqn pheb svtn svpn sbggvgv pnmmngn pnmmngr fgebamngn fgebamngr chggnangn zvtabggn mbppbyn ebzcvpbtyvbav vapnmmngb vapnmmngn fpnmmb pnmmbar pnmmbav pnmmneb pnmmnev pnmmrggb vapnmmner vapnmmnefv vapnmmb vapnmmngv vapnmmngr zreqngn zreqngr zreqbfb zreqbfn zreqbar fgebambar fgebamrggb zvapuvngn zvapuvngr zvapuvr zvapuvbar zvapuvbav chggnangr chggnanppvn chggnavrer gebvbar onfgneqv onfgneqr onfgneqbar pbtyvbangn pbtyvbangr pbtyvbanppvb pbtyvbanmmb ebzcvpnmmb ebzcvcnyyr fpnffnpnmmb fpnffnpnmmv nssnaphyb vaphyner vaphyngn vaphyngb vaphyngv phyb phyv phybar phyrggb svtur svpur svtbar fobeen fobeengn fobeener fobeebar cbzcvab cbzcvav cbzcvanen zvtabggr mbppbyr mbppbybar onyqenppn onyqenppur ontnfpvn ontnfpr pntngn pntngr pntner pnpner pnpngn fpbcngn sbggrer sbgghgn sbgghgb sbgghgv sbggv fsbggrer fgenpnmmb fgenpnmmv fgensbggragr pnmmhgb fgvpnmmv gvpnmmv bfgerturgn zbegnppv pbeahgb pbeahgn pbeahgv pbeahgr svxn svtun svpun svttn svppn svtban svpbar svtbav svturggn");
   const SWEAR_LIST = [...SWEAR];
   const MAX_GAP = 2; // parole intermedie ammesse
   // "dio" seguito da una parola qualsiasi è considerato bestemmia, salvo espressioni innocue:
@@ -402,11 +414,17 @@
   const EXEMPT_PREV = new Set("mio a di in da per con su se grazie amor amore gloria lode oh ah eh ringraziando ringrazio ringraziare credo credi crede il un lo del dal nel quel questo ogni nostro vostro tuo suo loro altro unico vero solo".split(" "));
 
   // Il browser può censurare le parolacce con asterischi (es. "m****"): le ricostruiamo da iniziale e lunghezza.
+  // Parole censurate con asterischi in qualsiasi posizione ("f***", "m**da", "c*zzo"): si cerca la parolaccia
+  // con la stessa lunghezza e le stesse lettere nelle posizioni visibili.
+  const uncensorAny = t => t.replace(/[a-z*]*\*[a-z*]*/g, tok => {
+    const c = SWEAR_LIST.find(x => x.length === tok.length && [...tok].every((ch, i) => ch === "*" || ch === x[i]));
+    return c ? " " + c + " " : tok;
+  });
   const uncensor = t => t.replace(/(^|[^a-z*])([a-z])(\*+)/g, (m, pre, l, s) => {
     const c = SWEAR_LIST.find(x => x[0] === l && x.length === 1 + s.length);
     return pre + " " + (c || "") + " ";
   });
-  const normalize = t => uncensor(t.toLowerCase()).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  const normalize = t => uncensor(uncensorAny(t.toLowerCase())).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/padre eterno/g, "padreterno").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean).flatMap(fixWord);
 
   // Parole allungate ("cazzzzo", "fanculooo") riportate alla forma nota; parole attaccate ("merdacazzo") separate.
@@ -927,9 +945,8 @@
   }
 
   $("moreBtn").addEventListener("click", () => {
-    const open = document.querySelector(".controls").classList.toggle("open");
+    const open = $("extraWrap").classList.toggle("open");
     $("moreBtn").setAttribute("aria-expanded", open);
-    $("moreBtn").textContent = open ? "⚙️ Nascondi" : "⚙️ Aggiunta manuale e azzera";
   });
 
   async function start() {
