@@ -350,6 +350,11 @@
   const SWEAR = words("pnmmb pnmmv zreqn zreqr fgebamb fgebamn fgebamv fgebamr zvapuvn inssnaphyb snaphyb pbtyvbar pbtyvbav chggnan chggnar gebvn gebvr onfgneqb onfgneqn pheb pheb svtn svpn sbggvgv pnmmngn pnmmngr fgebamngn fgebamngr chggnangn zvtabggn mbppbyn ebzcvpbtyvbav vapnmmngb vapnmmngn fpnmmb");
   const SWEAR_LIST = [...SWEAR];
   const MAX_GAP = 2; // parole intermedie ammesse
+  // "dio" seguito da una parola qualsiasi è considerato bestemmia, salvo espressioni innocue:
+  // parola seguente neutra (articoli, pronomi, benedizioni...) oppure parola precedente tipo "grazie a", "mio", "amor di".
+  const ANY_AFTER = new Set(["dio"]);
+  const BENIGN_NEXT = new Set("mio e ed o ma se che chi ci ti vi mi lo la li le gli il un una uno non no si ha ho hai e sa sia sei era fu a di da in con per su tra fra al del dal nel sul alla della dalla nella come cosa quando dove perche pero anche solo ora poi qui li la questo quella quello benedica benedetto benedetta benedica benedicano salvi salvate perdoni perdona aiuti aiuta voglia vuole volendo volesse protegga proteggi illumini ama amava esiste c ce abbia abbi mandi manda ti".split(" "));
+  const EXEMPT_PREV = new Set("mio a di in da per con su se grazie amor amore gloria lode oh ah eh ringraziando ringrazio ringraziare credo credi crede il un lo del dal nel quel questo ogni nostro vostro tuo suo loro altro unico vero solo".split(" "));
 
   // Il browser può censurare le parolacce con asterischi (es. "m****"): le ricostruiamo da iniziale e lunghezza.
   const uncensor = t => t.replace(/(^|[^a-z*])([a-z])(\*+)/g, (m, pre, l, s) => {
@@ -378,6 +383,12 @@
           used.add(i); used.add(j); bes.push(w.slice(i, j + 1).join(" ")); break;
         }
       }
+    }
+    // "dio" + parola qualsiasi (non innocua): bestemmia.
+    for (let i = 0; i < w.length - 1; i++) {
+      if (used.has(i) || used.has(i + 1) || !ANY_AFTER.has(w[i])) continue;
+      if (BENIGN_NEXT.has(w[i + 1]) || (i > 0 && EXEMPT_PREV.has(w[i - 1]))) continue;
+      used.add(i); used.add(i + 1); bes.push(w[i] + " " + w[i + 1]);
     }
     // Parolacce: solo parole non già assorbite da una bestemmia.
     for (let i = 0; i < w.length; i++) if (!used.has(i) && SWEAR.has(w[i])) par.push(w[i]);
