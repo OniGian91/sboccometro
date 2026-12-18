@@ -1,6 +1,16 @@
+<p align="center">
+  <img src="icons/icon-192.png" alt="Icona di Sboccometro" width="128">
+</p>
+
 # Sboccometro
 
 Il misuratore di bestemmie e parolacce.
+
+## Try now
+
+👉 **[Prova Sboccometro subito](https://onigian91.github.io/sboccometro/)**: https://onigian91.github.io/sboccometro/
+
+Funziona direttamente nel browser (meglio Chrome o Edge) e si può installare come app dal menu del browser.
 
 ## A cosa serve
 
