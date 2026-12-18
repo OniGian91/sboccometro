@@ -214,7 +214,7 @@
   .shout{position:fixed; inset:0; z-index:30; pointer-events:none; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 4vw; overflow:hidden}
   .shout .word{font-weight:900; text-transform:uppercase; line-height:1; max-width:100%; overflow-wrap:anywhere; font-size:clamp(3rem,17vw,12rem);
     color:var(--par); -webkit-text-stroke:2px #000; text-shadow:0 0 30px currentColor,0 6px 0 #0008; animation:shout 1.5s ease-out forwards}
-  .shout.b .word{color:var(--bes)}
+  .shout .word.b{color:var(--bes)}
   .shout .xm{margin-top:1vh; font-weight:900; font-size:clamp(2rem,9vw,6rem); color:var(--hot); -webkit-text-stroke:1.5px #000; animation:shout 1.5s ease-out forwards}
   @keyframes shout{0%{transform:scale(.2) rotate(-6deg); opacity:0}12%{transform:scale(1.15) rotate(2deg); opacity:1}25%{transform:scale(1) rotate(0)}75%{transform:scale(1.04); opacity:1}100%{transform:scale(1.5); opacity:0}}
   @media (prefers-reduced-motion:reduce){ .scene,.fly,.shout{display:none} body.flash,.shake,.cnt .num.pop{animation:none} }
@@ -371,7 +371,21 @@
     return pre + " " + (c || "") + " ";
   });
   const normalize = t => uncensor(t.toLowerCase()).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/padre eterno/g, "padreterno").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
+    .replace(/padre eterno/g, "padreterno").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean).flatMap(fixWord);
+
+  // Parole allungate ("cazzzzo", "fanculooo") riportate alla forma nota; parole attaccate ("merdacazzo") separate.
+  const known = w => SWEAR.has(w) || TERMS.has(w) || SACRED.has(w);
+  function fixWord(w) {
+    w = w.replace(/(.)\1{2,}/g, "$1$1");
+    if (known(w)) return [w];
+    const c = w.replace(/([aeiou])\1+$/, "$1");
+    if (known(c)) return [c];
+    for (let k = 4; k <= w.length - 4; k++) {
+      const a = w.slice(0, k), b = w.slice(k);
+      if (SWEAR.has(a) && SWEAR.has(b)) return [a, b];
+    }
+    return [w];
+  }
 
   const isCompound = w => w.length > 6 && [...TERMS].some(t => [...SACRED].some(s => w === t + s || w === s + t));
 
@@ -400,6 +414,12 @@
       used.add(i); used.add(i + 1); bes.push(w[i] + " " + w[i + 1]);
     }
     // Parolacce: solo parole non già assorbite da una bestemmia.
+    // "<parolaccia> dio" (parolaccia subito prima di "dio", che non è seguito da un'espressione innocua).
+    for (let i = 1; i < w.length; i++) {
+      if (w[i] !== "dio" || used.has(i) || used.has(i - 1) || !SWEAR.has(w[i - 1])) continue;
+      if (i + 1 < w.length && BENIGN_NEXT.has(w[i + 1])) continue;
+      used.add(i - 1); used.add(i); bes.push(w[i - 1] + " dio");
+    }
     // Locuzioni "testa di <parolaccia>": una sola parolaccia, con l'espressione intera.
     for (let i = 0; i < w.length - 2; i++) {
       if (used.has(i) || used.has(i + 1) || used.has(i + 2)) continue;
@@ -509,11 +529,14 @@
     } catch {}
   }
   // "Bip" da censura televisiva per le parolacce.
+  // Più parolacce nello stesso istante: i bip si susseguono invece di sovrapporsi.
+  let nextBleep = 0;
   function bleep() {
     try {
       const a = audio(), o = a.createOscillator(), g = a.createGain();
+      const t0 = Math.max(a.currentTime, nextBleep); nextBleep = t0 + 0.38;
       o.type = "sine"; o.frequency.value = 1000; g.gain.value = 0.12;
-      o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.45);
+      o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + 0.3);
     } catch {}
   }
   // Sceglie le icone in base all'animale e al soggetto sacro della rilevazione.
@@ -595,12 +618,20 @@
   }
 
   // Testo a tutto schermo con la parola rilevata (ed eventuale moltiplicatore).
-  let shoutEl = null, shoutTimer = 0;
+  // Parole rilevate quasi insieme ("merda, fica, cazzo") restano tutte a schermo, in colonna.
+  let shoutEl = null, shoutTimer = 0, shoutItems = [];
   function shout(type, hit, mult) {
-    if (shoutEl) shoutEl.remove();
     clearTimeout(shoutTimer);
-    const el = document.createElement("div"); el.className = "shout " + type; el.setAttribute("aria-hidden", "true");
-    const w = document.createElement("div"); w.className = "word"; w.textContent = hit; el.appendChild(w);
+    if (!shoutEl) shoutItems = [];
+    shoutItems.push({type, hit}); shoutItems = shoutItems.slice(-5);
+    if (shoutEl) shoutEl.remove();
+    const el = document.createElement("div"); el.className = "shout"; el.setAttribute("aria-hidden", "true");
+    const n = shoutItems.length;
+    for (const it of shoutItems) {
+      const w = document.createElement("div"); w.className = "word " + it.type; w.textContent = it.hit;
+      if (n > 1) w.style.fontSize = "clamp(1.8rem," + Math.max(5, 17 - 3 * n) + "vw," + Math.max(3, 12 - 2 * n) + "rem)";
+      el.appendChild(w);
+    }
     if (mult > 1) { const x = document.createElement("div"); x.className = "xm"; x.textContent = "COMBO x" + mult; el.appendChild(x); }
     document.body.appendChild(el); shoutEl = el;
     shoutTimer = setTimeout(() => { el.remove(); if (shoutEl === el) shoutEl = null; }, 1500);
@@ -666,26 +697,36 @@
   let recentHits = [];
   const stemOf = hit => hit.split(" ").map(w => w.slice(0, 4)).sort().join(" ");
 
-  // Conta le rilevazioni di un risultato (le stesse parole già contate in risultati recenti non si ricontano).
+  // Conta le rilevazioni di un risultato. Per ogni risultato si ricorda QUALI parole sono già state contate
+  // (non quante): se il riconoscimento corregge il testo ("merda" -> "fica cazzo") nessuna parola va persa,
+  // e le stesse parole già contate in risultati recenti non si ricontano.
+  const toMap = a => { const m = {}; for (const x of a) m[x] = (m[x] || 0) + 1; return m; };
+  const minMap = (a, b) => { const m = {}; for (const k in a) if (b[k]) m[k] = Math.min(a[k], b[k]); return m; };
+  const maxInto = (t, s) => { for (const k in s) t[k] = Math.max(t[k] || 0, s[k]); };
   function flush(key) {
     clearTimeout(timers[key]); delete timers[key];
     const hits = pending[key]; if (!hits) return;
     const now = Date.now();
     for (const k in seen) if (now - seen[k].t > 120000) { delete seen[k]; delete counted[k]; }
+    const cur = {b: toMap(hits.bes), p: toMap(hits.par)};
     if (!counted[key]) {
-      const c0 = {b: 0, p: 0};
+      const c0 = {b: {}, p: {}};
       for (const k in seen) {
         if (now - seen[k].t > DUP_MS) continue;
-        c0.b = Math.max(c0.b, Math.min(counted[k].b, overlap(hits.bes, seen[k].bes)));
-        c0.p = Math.max(c0.p, Math.min(counted[k].p, overlap(hits.par, seen[k].par)));
+        for (const t of ["b", "p"]) maxInto(c0[t], minMap(minMap(cur[t], seen[k][t]), counted[k][t]));
       }
       counted[key] = c0;
     }
-    seen[key] = {t: now, bes: hits.bes, par: hits.par};
+    seen[key] = {t: now, b: cur.b, p: cur.p};
     const c = counted[key];
-    for (let k = c.b; k < hits.bes.length; k++) addSpoken("b", hits.bes[k], key);
-    for (let k = c.p; k < hits.par.length; k++) addSpoken("p", hits.par[k], key);
-    c.b = Math.max(c.b, hits.bes.length); c.p = Math.max(c.p, hits.par.length);
+    for (const [t, list] of [["b", hits.bes], ["p", hits.par]]) {
+      const have = Object.assign({}, c[t]); // quante occorrenze di ogni parola risultano già contate
+      for (const hit of list) {
+        if (have[hit] > 0) { have[hit]--; continue; }
+        addSpoken(t, hit, key);
+      }
+      maxInto(c[t], cur[t]);
+    }
   }
 
   // Rete di sicurezza: la stessa parola (o una sua variante) già contata da un altro risultato
@@ -707,11 +748,6 @@
     }
     addHit(type, hit);
   }
-  const overlap = (a, b) => { // quante voci di a compaiono anche in b (come multiinsieme)
-    const m = {}; for (const x of b) m[x] = (m[x] || 0) + 1;
-    let n = 0; for (const x of a) if (m[x] > 0) { m[x]--; n++; }
-    return n;
-  };
   const elapsedMs = () => accumulated + (listening ? Date.now() - startedAt : 0);
 
   function setupRec() {
