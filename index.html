@@ -281,13 +281,21 @@
   .xp-list .n{flex:none; width:16px; height:16px; border-radius:50%; background:var(--ink); color:var(--bg); font-size:.62rem; font-weight:800; display:inline-flex; align-items:center; justify-content:center}
   .xp-list time{color:var(--muted); font-variant-numeric:tabular-nums; flex:none}
   .xp-list span:last-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .wd{display:grid; gap:7px} .wd[hidden]{display:none}
+  .wd .row{display:grid; grid-template-columns:minmax(80px,34%) 1fr auto; align-items:center; gap:10px; font-size:.82rem}
+  .wd .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .wd .tr{height:10px; border-radius:99px; background:#0004; overflow:hidden}
+  .wd .tr i{display:block; height:100%; border-radius:99px; transition:width .5s ease}
+  .wd .row.b .tr i{background:var(--bes)} .wd .row.p .tr i{background:var(--par)}
+  .wd .ct{font-variant-numeric:tabular-nums; font-weight:800; min-width:2ch; text-align:right}
+  .wd .more{color:var(--muted); font-size:.74rem}
   .chart .bar.b{fill:var(--bes)} .chart .bar.p{fill:var(--par)}
   .chart .hl{fill:#ffffff10}
   @media (min-width:900px){
     .xp-btn{display:none}
     .xp-wrap{grid-template-rows:1fr; opacity:1; visibility:visible; transition:none}
     .xp{margin-top:20px; border-top:1px solid var(--line); padding-top:14px}
-    .xp::before{content:"📈 Andamento nel tempo"; display:block; font-weight:700; font-size:1.05rem; margin-bottom:2px}
+    .xp::before{content:"📈 Grafici"; display:block; font-weight:700; font-size:1.05rem; margin-bottom:2px}
     .xp-body{padding-top:8px}
   }
   @media (prefers-reduced-motion:reduce){ .xp-wrap,.xp-btn .chev{transition:none} }
@@ -402,16 +410,20 @@
         </div>
 
         <div class="xp">
-          <button class="xp-btn" id="xpBtn" aria-expanded="false" aria-controls="xpWrap"><span>📈 Andamento nel tempo</span><i class="chev" aria-hidden="true">▾</i></button>
+          <button class="xp-btn" id="xpBtn" aria-expanded="false" aria-controls="xpWrap"><span>📈 Grafici</span><i class="chev" aria-hidden="true">▾</i></button>
           <div class="xp-wrap" id="xpWrap"><div class="xp-inner"><div class="xp-body">
             <p class="xp-empty" id="xpEmpty">Nessun dato ancora: appena viene rilevata o aggiunta una parola compaiono i grafici.</p>
             <div id="xpCharts" hidden>
+              <div id="xpTime">
               <h3 class="xp-h">Quante, e quando</h3>
               <div class="xp-legend"><span><i class="b"></i>Bestemmie</span><span><i class="p"></i>Parolacce</span></div>
               <div class="chart" id="chA" role="img" aria-label="Istogramma di bestemmie e parolacce per intervallo di tempo"></div>
               <h3 class="xp-h">Grado nel tempo</h3>
               <div class="chart" id="chB" role="img" aria-label="Punteggio e grado nel tempo"></div>
               <ol class="xp-list" id="xpList" aria-label="Ultimi cambi di grado"></ol>
+              </div>
+              <h3 class="xp-h" id="xpWordsH">Cosa hai detto</h3>
+              <div class="wd" id="chC"></div>
             </div>
           </div></div></div>
         </div>
@@ -468,7 +480,7 @@
   const TERMS = words("cbepb pnar znvnyr obvn ynqeb onfgneqb onfgneqn fpuvsbfb zreqn fgebamb irezr vasnzr gebvn chggnan yhevqb nffnffvab vzcrfgngb cbepn znvnyn ynqen fpuvsbfn yhevqn vzcrfgngn nffnffvan inppn pntan mbppbyn fgebamn znyrqrggn pbeahgb pbeahgn sbgghgb sbgghgn orfgvn pntanppvn fcbepb fcbepn");
   const SACRED = new Set(["dio","madonna","cristo","gesu","gesucristo","maria","padreterno","signore","santo","santa","ostia","iddio","domineddio","madonnina","crocifisso","gesummaria","vergine"]);
   // Parolacce: contano anche da sole.
-  const SWEAR = words("pnmmb pnmmv zreqn zreqr fgebamb fgebamn fgebamv fgebamr zvapuvn inssnaphyb snaphyb pbtyvbar pbtyvbav chggnan chggnar gebvn gebvr onfgneqb onfgneqn pheb svtn svpn sbggvgv pnmmngn pnmmngr fgebamngn fgebamngr chggnangn zvtabggn mbppbyn ebzcvpbtyvbav vapnmmngb vapnmmngn fpnmmb pnmmbar pnmmbav pnmmneb pnmmnev pnmmrggb vapnmmner vapnmmnefv vapnmmb vapnmmngv vapnmmngr zreqngn zreqngr zreqbfb zreqbfn zreqbar fgebambar fgebamrggb zvapuvngn zvapuvngr zvapuvr zvapuvbar zvapuvbav chggnangr chggnanppvn chggnavrer gebvbar onfgneqv onfgneqr onfgneqbar pbtyvbangn pbtyvbangr pbtyvbanppvb pbtyvbanmmb ebzcvpnmmb ebzcvcnyyr fpnffnpnmmb fpnffnpnmmv nssnaphyb vaphyner vaphyngn vaphyngb vaphyngv phyb phyv phybar phyrggb svtur svpur svtbar fobeen fobeengn fobeener fobeebar cbzcvab cbzcvav cbzcvanen zvtabggr mbppbyr mbppbybar onyqenppn onyqenppur ontnfpvn ontnfpr pntngn pntngr pntner pnpner pnpngn fpbcngn sbggrer sbgghgn sbgghgb sbgghgv sbggv fsbggrer fgenpnmmb fgenpnmmv fgensbggragr pnmmhgb fgvpnmmv gvpnmmv bfgerturgn zbegnppv pbeahgb pbeahgn pbeahgv pbeahgr svxn svtun svpun svttn svppn svtban svpbar svtbav svturggn");
+  const SWEAR = words("pnmmb pnmmv zreqn zreqr fgebamb fgebamn fgebamv fgebamr zvapuvn inssnaphyb snaphyb pbtyvbar pbtyvbav chggnan chggnar gebvn gebvr onfgneqb onfgneqn pheb svtn svpn sbggvgv pnmmngn pnmmngr fgebamngn fgebamngr chggnangn zvtabggn mbppbyn ebzcvpbtyvbav vapnmmngb vapnmmngn fpnmmb pnmmbar pnmmbav pnmmneb pnmmnev pnmmrggb vapnmmner vapnmmnefv vapnmmb vapnmmngv vapnmmngr zreqngn zreqngr zreqbfb zreqbfn zreqbar fgebambar fgebamrggb zvapuvngn zvapuvngr zvapuvr zvapuvbar zvapuvbav chggnangr chggnanppvn chggnavrer gebvbar onfgneqv onfgneqr onfgneqbar pbtyvbangn pbtyvbangr pbtyvbanppvb pbtyvbanmmb ebzcvpnmmb ebzcvcnyyr fpnffnpnmmb fpnffnpnmmv nssnaphyb vaphyner vaphyngn vaphyngb vaphyngv phyb phyv phybar phyrggb svtur svpur svtbar fobeen fobeengn fobeener fobeebar cbzcvab cbzcvav cbzcvanen zvtabggr mbppbyr mbppbybar onyqenppn onyqenppur ontnfpvn ontnfpr pntngn pntngr pntner pnpner pnpngn fpbcngn sbggrer sbgghgn sbgghgb sbgghgv sbggv fsbggrer fgenpnmmb fgenpnmmv fgensbggragr pnmmhgb fgvpnmmv gvpnmmv bfgerturgn zbegnppv pbeahgb pbeahgn pbeahgv pbeahgr svxn svtun svpun svttn svppn svtban svpbar svtbav svturggn vzorpvyyr vzorpvyyv vzorpvyyb vzorpvyybvqr pergvab pergvan pergvav pergvar pergvangn pergvangr pergvarggv pergvarggb vqvbgn vqvbgv vqvbgr vqvbmvn qrsvpvragr qrsvpvragv fgeham fgehamb fgebamnppvb fgebamnppvn fgebamrggn fgebambav grfgnqvpnmmb");
   const SWEAR_LIST = [...SWEAR];
   const MAX_GAP = 2; // parole intermedie ammesse
   // "dio" seguito da una parola qualsiasi è considerato bestemmia, salvo espressioni innocue:
@@ -779,9 +791,22 @@
     hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
     hit.addEventListener("pointerleave", () => { hl.style.display = "none"; tp.style.display = "none"; });
   }
+  // Parole dette a voce, in ordine di frequenza (le aggiunte manuali non hanno una parola).
+  function renderWords() {
+    const items = [];
+    for (const t of ["b", "p"]) for (const k in freq[t]) items.push([k, t, freq[t][k]]);
+    items.sort((a, b) => b[2] - a[2]);
+    $("xpWordsH").hidden = $("chC").hidden = !items.length;
+    const top = items.slice(0, 8), max = top.length ? top[0][2] : 1;
+    $("chC").innerHTML = top.map(([k, t, n]) => '<div class="row ' + t + '" title="' + (t === "b" ? "Bestemmia" : "Parolaccia") + '"><span class="nm">' + esc(k) +
+      '</span><span class="tr"><i style="width:' + (n / max * 100) + '%"></i></span><span class="ct">' + n + "</span></div>").join("") +
+      (items.length > 8 ? '<div class="more">+' + (items.length - 8) + " altre</div>" : "");
+    return items.length > 0;
+  }
   function renderCharts() {
-    const d = timePoints();
-    $("xpEmpty").hidden = !!d; $("xpCharts").hidden = !d;
+    const d = timePoints(), hasWords = renderWords();
+    $("xpEmpty").hidden = !!(d || hasWords); $("xpCharts").hidden = !(d || hasWords);
+    $("xpTime").hidden = !d;
     if (!d) return;
     const W = Math.max(260, Math.floor($("chA").clientWidth || 320)), H = 150;
     drawBars($("chA"), W, H, d);
