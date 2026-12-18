@@ -398,6 +398,13 @@
       used.add(i); used.add(i + 1); bes.push(w[i] + " " + w[i + 1]);
     }
     // Parolacce: solo parole non già assorbite da una bestemmia.
+    // Locuzioni "testa di <parolaccia>": una sola parolaccia, con l'espressione intera.
+    for (let i = 0; i < w.length - 2; i++) {
+      if (used.has(i) || used.has(i + 1) || used.has(i + 2)) continue;
+      if (w[i] === "testa" && w[i + 1] === "di" && SWEAR.has(w[i + 2])) {
+        used.add(i); used.add(i + 1); used.add(i + 2); par.push(w.slice(i, i + 3).join(" "));
+      }
+    }
     for (let i = 0; i < w.length; i++) if (!used.has(i) && SWEAR.has(w[i])) par.push(w[i]);
     return {bes, par};
   }
