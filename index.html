@@ -320,7 +320,7 @@
 
         <div class="controls">
           <button class="main" id="toggle">🎤 Avvia ascolto</button>
-          <button class="more" id="moreBtn" aria-expanded="false"><span>⚙️ Aggiunta manuale e azzera</span><i class="chev" aria-hidden="true">▾</i></button>
+          <button class="more" id="moreBtn" aria-expanded="false"><span>➕ Altre azioni</span><i class="chev" aria-hidden="true">▾</i></button>
           <div class="extra-wrap" id="extraWrap"><div class="extra-inner"><div class="extra-grid">
             <button class="add-b" id="plusB">➕ Bestemmia</button>
             <button class="add-p" id="plusP">➕ Parolaccia</button>
@@ -505,7 +505,7 @@
       par.push(w.slice(i, i + len).join(" "));
     }
     for (let i = 0; i < w.length; i++) if (!used.has(i) && SWEAR.has(w[i])) par.push(w[i]);
-    return {bes, par};
+    return {bes, par, w};
   }
 
   // ---------- Stato ----------
@@ -828,8 +828,9 @@
       showCombo(mult);
     }
     log.unshift({type, hit, mult, bs, be, auto: !manual, ts: Date.now(), time: new Date().toLocaleTimeString("it-IT")});
-    save(); renderAll(); fx(type, hit);
-    if (!manual) shout(type, hit, mult);
+    save(); renderAll();
+    // Il conteggio è già fatto: le animazioni pesanti partono subito dopo, senza bloccare l'ascolto.
+    setTimeout(() => { fx(type, hit); if (!manual) shout(type, hit, mult); }, 0);
   }
 
   // ---------- Riconoscimento vocale ----------
@@ -837,7 +838,7 @@
   if (!SR) $("warn").style.display = "block";
 
   let rec = null, listening = false, startedAt = 0, accumulated = 0, counted = {}, seen = {};
-  const DUP_MS = 3000, SETTLE_MS = 600, COOL_MS = 1500;
+  const DUP_MS = 3000, SAME_MS = 300, SETTLE_MS = 150, COOL_MS = 400;
   let sess = 0;
   const pending = {}, timers = {};
   let recentHits = [];
@@ -858,12 +859,19 @@
     if (!counted[key]) {
       const c0 = {b: {}, p: {}};
       for (const k in seen) {
-        if (now - seen[k].t > DUP_MS) continue;
+        const age = now - seen[k].t, o = seen[k].w, n = hits.w;
+        if (age > DUP_MS) continue;
+        // Doppione solo se il nuovo risultato RIPARTE dal testo precedente (testo che si accumula)
+        // oppure è identico e arriva nello stesso istante. Una parola ripetuta dopo, in un nuovo
+        // risultato ("figa" ... "figa"), è una nuova parola e va contata.
+        const acc = o.length && n.length > o.length && o.every((x, i) => n[i] === x);
+        const same = age < SAME_MS && n.length === o.length && n.every((x, i) => x === o[i]);
+        if (!acc && !same) continue;
         for (const t of ["b", "p"]) maxInto(c0[t], minMap(minMap(cur[t], seen[k][t]), counted[k][t]));
       }
       counted[key] = c0;
     }
-    seen[key] = {t: now, b: cur.b, p: cur.p};
+    seen[key] = {t: now, b: cur.b, p: cur.p, w: hits.w};
     const c = counted[key];
     for (const [t, list] of [["b", hits.bes], ["p", hits.par]]) {
       const have = Object.assign({}, c[t]); // quante occorrenze di ogni parola risultano già contate
