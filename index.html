@@ -389,6 +389,25 @@
 
   const isCompound = w => w.length > 6 && [...TERMS].some(t => [...SACRED].some(s => w === t + s || w === s + t));
 
+  // Espressioni composte. Ognuna restituisce quante parole occupa a partire da i (0 = non c'è).
+  const DI_HEADS = new Set("testa pezzo pezzi figlio figlia figli faccia muso sacco secchio mucchio branco cumulo ammasso".split(" "));
+  const PORCO_HEADS = new Set(["porca", "porco", "porche", "porci"]);
+  const FIXED = [
+    "va a fare in culo", "vai a fare in culo", "andate a fare in culo", "vattene a fare in culo", "va a cagare", "vai a cagare", "andate a cagare",
+    "mortacci tua", "mortacci tuoi", "mortacci sua", "mortacci vostri", "li mortacci tua", "li mortacci tuoi"
+  ].map(p => p.split(" ")).sort((a, b) => b.length - a.length);
+  function phraseAt(w, i) {
+    for (const p of FIXED) if (p.every((x, k) => w[i + k] === x)) return p.length;
+    // "<testa|pezzo|figlio|...> di [un/una] <parolaccia>"
+    if (DI_HEADS.has(w[i]) && w[i + 1] === "di") {
+      const j = (w[i + 2] === "una" || w[i + 2] === "un") ? i + 3 : i + 2;
+      if (SWEAR.has(w[j])) return j - i + 1;
+    }
+    // "porca puttana", "porco cazzo"...
+    if (PORCO_HEADS.has(w[i]) && SWEAR.has(w[i + 1])) return 2;
+    return 0;
+  }
+
   // Restituisce {bes: [...], par: [...]} (bestemmie e parolacce trovate).
   function detect(text) {
     const w = normalize(text), used = new Set(), bes = [], par = [];
@@ -420,12 +439,16 @@
       if (i + 1 < w.length && BENIGN_NEXT.has(w[i + 1])) continue;
       used.add(i - 1); used.add(i); bes.push(w[i - 1] + " dio");
     }
-    // Locuzioni "testa di <parolaccia>": una sola parolaccia, con l'espressione intera.
-    for (let i = 0; i < w.length - 2; i++) {
-      if (used.has(i) || used.has(i + 1) || used.has(i + 2)) continue;
-      if (w[i] === "testa" && w[i + 1] === "di" && SWEAR.has(w[i + 2])) {
-        used.add(i); used.add(i + 1); used.add(i + 2); par.push(w.slice(i, i + 3).join(" "));
-      }
+    // Locuzioni: la parolaccia è tutta l'espressione ("pezzo di merda", "figlio di puttana", "porca puttana"...),
+    // e conta come una sola parolaccia. Si cercano le più lunghe per prime.
+    for (let i = 0; i < w.length; i++) {
+      if (used.has(i)) continue;
+      const len = phraseAt(w, i);
+      if (!len) continue;
+      let free = true; for (let k = i; k < i + len; k++) if (used.has(k)) free = false;
+      if (!free) continue;
+      for (let k = i; k < i + len; k++) used.add(k);
+      par.push(w.slice(i, i + len).join(" "));
     }
     for (let i = 0; i < w.length; i++) if (!used.has(i) && SWEAR.has(w[i])) par.push(w[i]);
     return {bes, par};
@@ -767,9 +790,9 @@
     recentHits = recentHits.filter(r => now - r.t < COOL_MS);
     if (recentHits.some(r => r.type === type && r.stem === stem && r.key !== key)) return;
     recentHits.push({type, stem, key, t: now});
-    if (type === "b") {
+    if (type === "b" || hit.includes(" ")) {
       const words = hit.split(" ");
-      const idx = log.findIndex(e => e.type === "p" && e.auto && now - e.ts < 4000 &&
+      const idx = log.findIndex(e => e.type === "p" && e.auto && now - e.ts < 4000 && !e.hit.includes(" ") &&
         words.some(w => w === e.hit || w.slice(0, 4) === e.hit.slice(0, 4)));
       if (idx >= 0) {
         const e = log.splice(idx, 1)[0];
