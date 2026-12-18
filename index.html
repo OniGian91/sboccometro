@@ -281,14 +281,6 @@
   .xp-list .n{flex:none; width:16px; height:16px; border-radius:50%; background:var(--ink); color:var(--bg); font-size:.62rem; font-weight:800; display:inline-flex; align-items:center; justify-content:center}
   .xp-list time{color:var(--muted); font-variant-numeric:tabular-nums; flex:none}
   .xp-list span:last-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .wd{display:grid; gap:7px} .wd[hidden]{display:none}
-  .wd .row{display:grid; grid-template-columns:minmax(80px,34%) 1fr auto; align-items:center; gap:10px; font-size:.82rem}
-  .wd .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .wd .tr{height:10px; border-radius:99px; background:#0004; overflow:hidden}
-  .wd .tr i{display:block; height:100%; border-radius:99px; transition:width .5s ease}
-  .wd .row.b .tr i{background:var(--bes)} .wd .row.p .tr i{background:var(--par)}
-  .wd .ct{font-variant-numeric:tabular-nums; font-weight:800; min-width:2ch; text-align:right}
-  .wd .more{color:var(--muted); font-size:.74rem}
   .chart .bar.b{fill:var(--bes)} .chart .bar.p{fill:var(--par)}
   .chart .hl{fill:#ffffff10}
   @media (min-width:900px){
@@ -421,9 +413,9 @@
               <h3 class="xp-h">Grado nel tempo</h3>
               <div class="chart" id="chB" role="img" aria-label="Punteggio e grado nel tempo"></div>
               <ol class="xp-list" id="xpList" aria-label="Ultimi cambi di grado"></ol>
+              <h3 class="xp-h" id="xpWordsH">Parole nel tempo</h3>
+              <div class="chart" id="chC" role="img" aria-label="Quali parole sono state dette e quando"></div>
               </div>
-              <h3 class="xp-h" id="xpWordsH">Cosa hai detto</h3>
-              <div class="wd" id="chC"></div>
             </div>
           </div></div></div>
         </div>
@@ -716,7 +708,7 @@
     const t0 = ev[0].ts - 4000;
     const pts = [{ts: t0, b: 0, p: 0, s: 0, r: RANKS_LOW[0][1], t: ""}];
     let b = 0, p = 0;
-    for (const e of ev) { if (e.t === "b") b++; else p++; pts.push({ts: e.ts, b, p, s: e.s, r: e.r, t: e.t}); }
+    for (const e of ev) { if (e.t === "b") b++; else p++; pts.push({ts: e.ts, b, p, s: e.s, r: e.r, t: e.t, w: e.w || ""}); }
     const last = pts[pts.length - 1];
     const tEnd = Math.max(last.ts + 6000, t0 + 30000, listening ? Date.now() : 0);
     return {pts, t0, tEnd};
@@ -791,25 +783,48 @@
     hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
     hit.addEventListener("pointerleave", () => { hl.style.display = "none"; tp.style.display = "none"; });
   }
-  // Parole dette a voce, in ordine di frequenza (le aggiunte manuali non hanno una parola).
-  function renderWords() {
-    const items = [];
-    for (const t of ["b", "p"]) for (const k in freq[t]) items.push([k, t, freq[t][k]]);
-    items.sort((a, b) => b[2] - a[2]);
-    $("xpWordsH").hidden = $("chC").hidden = !items.length;
-    const top = items.slice(0, 8), max = top.length ? top[0][2] : 1;
-    $("chC").innerHTML = top.map(([k, t, n]) => '<div class="row ' + t + '" title="' + (t === "b" ? "Bestemmia" : "Parolaccia") + '"><span class="nm">' + esc(k) +
-      '</span><span class="tr"><i style="width:' + (n / max * 100) + '%"></i></span><span class="ct">' + n + "</span></div>").join("") +
-      (items.length > 8 ? '<div class="more">+' + (items.length - 8) + " altre</div>" : "");
-    return items.length > 0;
+  // Parole nel tempo: una riga per ogni parola (le più dette), un pallino per ogni volta che è stata detta.
+  function drawWords(el, W, d) {
+    const ev = d.pts.filter(q => q.w), cnt = {};
+    for (const q of ev) cnt[q.w] = (cnt[q.w] || 0) + 1;
+    const rows = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]).slice(0, 8);
+    el.hidden = $("xpWordsH").hidden = !rows.length;
+    if (!rows.length) return;
+    const L = Math.min(118, Math.round(W * 0.34)), R = 10, T = 6, B = 22, RH = 24, iw = W - L - R, H = T + rows.length * RH + B;
+    const X = ts => L + (ts - d.t0) / (d.tEnd - d.t0) * iw, Yr = i => T + i * RH + RH / 2;
+    const maxCh = Math.floor((L - 10) / 6.3), short = w => w.length > maxCh ? w.slice(0, maxCh - 1) + "…" : w;
+    let s = '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '">';
+    const nT = W < 420 ? 3 : 5;
+    for (let i = 0; i <= nT; i++) { const ts = d.t0 + (d.tEnd - d.t0) * i / nT;
+      s += '<line class="grid" x1="' + X(ts) + '" x2="' + X(ts) + '" y1="' + T + '" y2="' + (H - B) + '"/><text x="' + X(ts) + '" y="' + (H - 5) + '" text-anchor="' + (i === 0 ? "start" : i === nT ? "end" : "middle") + '">' + fmtT(ts - d.t0) + "</text>"; }
+    rows.forEach((w, i) => {
+      s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Yr(i) + '" y2="' + Yr(i) + '"/><text x="' + (L - 8) + '" y="' + (Yr(i) + 4) + '" text-anchor="end" style="fill:var(--ink)">' + esc(short(w)) + "</text>";
+    });
+    const dots = [];
+    ev.forEach(q => { const i = rows.indexOf(q.w); if (i < 0) return; dots.push({x: X(q.ts), y: Yr(i), q});
+      s += '<circle class="dot ' + q.t + '" cx="' + X(q.ts) + '" cy="' + Yr(i) + '" r="5"/>'; });
+    s += '<rect id="hit" x="' + L + '" y="' + T + '" width="' + iw + '" height="' + (H - B - T) + '" fill="transparent"/></svg><div class="tip" style="display:none"></div>';
+    el.innerHTML = s;
+    const tp = el.querySelector(".tip"), hit = el.querySelector("#hit");
+    const move = evn => {
+      const r = el.getBoundingClientRect(), k = W / r.width, x = (evn.clientX - r.left) * k, y = (evn.clientY - r.top) * k;
+      let best = null, bd = 28 * 28;
+      for (const o of dots) { const dd = (o.x - x) ** 2 + (o.y - y) ** 2; if (dd < bd) { bd = dd; best = o; } }
+      if (!best) { tp.style.display = "none"; return; }
+      tp.innerHTML = "<b>" + esc(best.q.w) + "</b> · " + fmtT(best.q.ts - d.t0) + " · " + (best.q.t === "b" ? "bestemmia" : "parolaccia");
+      tp.style.display = ""; const tw = tp.offsetWidth, px = best.x / k;
+      tp.style.left = Math.max(0, Math.min(r.width - tw, px - tw / 2)) + "px"; tp.style.top = (best.y / k - 12) + "px"; tp.style.transform = "translateY(-100%)";
+    };
+    hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
+    hit.addEventListener("pointerleave", () => { tp.style.display = "none"; });
   }
   function renderCharts() {
-    const d = timePoints(), hasWords = renderWords();
-    $("xpEmpty").hidden = !!(d || hasWords); $("xpCharts").hidden = !(d || hasWords);
-    $("xpTime").hidden = !d;
+    const d = timePoints();
+    $("xpEmpty").hidden = !!d; $("xpCharts").hidden = !d;
     if (!d) return;
     const W = Math.max(260, Math.floor($("chA").clientWidth || 320)), H = 150;
     drawBars($("chA"), W, H, d);
+    drawWords($("chC"), W, d);
     // Cambi di grado: primo punto e ogni volta che il grado cambia.
     const marks = [], ch = []; let prev = null;
     for (const q of d.pts) if (q.r !== prev) { prev = q.r; if (q.t !== "") { marks.push([marks.length + 1, q]); } ch.push(q); }
@@ -1038,7 +1053,7 @@
     }
     const ts = Date.now(), sc = bes * 2 + par + bonusScore;
     log.unshift({type, hit, mult, bs, be, auto: !manual, ts, time: new Date().toLocaleTimeString("it-IT")});
-    timeline.push({ts, t: type, s: sc, r: rankFor(bes, par, sc)});
+    timeline.push({ts, t: type, s: sc, r: rankFor(bes, par, sc), w: manual ? "" : hit});
     save(); renderAll();
     // Il conteggio è già fatto: le animazioni pesanti partono subito dopo, senza bloccare l'ascolto.
     setTimeout(() => { fx(type, hit); if (!manual) shout(type, hit, mult); }, 0);
